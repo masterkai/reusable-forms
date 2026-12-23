@@ -8,12 +8,12 @@ describe('RadioGroup', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RadioGroup]
-    })
-    .compileComponents();
+      imports: [RadioGroup],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(RadioGroup);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('name', 'demo');
     fixture.detectChanges();
   });
 

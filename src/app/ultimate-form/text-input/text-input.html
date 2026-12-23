@@ -1,15 +1,18 @@
-<label [style]="{ width:columnWidth }">{{ isDisplayNameVisible() ? ((displayName() || name()) | titlecase) : null }}
-    <input
-            pInputText
-            (blur)="blurred()"
-            (input)="valueChanged($event)"
-            [class]="error() ? 'input-error' : ''"
-            [name]="name()"
-            [placeholder]="hint()"
-            [value]="value()"
-            type="text"
-    />
-    @if (error()) {
-        <small class="error-message">{{ error() }}</small>
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+  <mat-form-field subscriptSizing="dynamic">
+    @if (isDisplayNameVisible()) {
+      <mat-label>{{ displayName() || name() }}</mat-label>
     }
-</label>
+    <input
+      matInput
+      type="text"
+      [attr.aria-label]="displayName() || name()"
+      [value]="value()"
+      (input)="valueChanged($event)"
+  /></mat-form-field>
+  @if (error()) {
+    <small role="alert">{{ error() }}</small>
+  } @else if (hint()) {
+    <small>{{ hint() }}</small>
+  }
+</div>

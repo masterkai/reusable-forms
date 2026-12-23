@@ -1,21 +1,21 @@
-<div class="wrapper" (focusout)="onBlur()">
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+  <fieldset [attr.aria-label]="displayName() || name()">
     @if (isDisplayNameVisible()) {
-        <span class="group-label">{{ (displayName() || name()) | titlecase }}</span>
+      <legend>{{ displayName() || name() }}</legend>
     }
-    <div class="options-wrapper">
-        @for (option of options(); track option) {
-            <div class="option-row">
-                <p-radiobutton
-                        [inputId]="name() + '-' + option"
-                        [name]="name()"
-                        [ngModel]="value()"
-                        [value]="option"
-                        (ngModelChange)="optionChanged($event)"></p-radiobutton>
-                <label [for]="name() + '-' + option">{{ option }}</label>
-            </div>
-        }
-    </div>
-    @if (error()) {
-        <small class="error-message">{{ error() }}</small>
-    }
+    <mat-radio-group
+      [attr.aria-label]="displayName() || name()"
+      [value]="value()"
+      (change)="modify.emit($event.value)"
+    >
+      @for (o of options(); track o) {
+        <mat-radio-button [value]="o">{{ o }}</mat-radio-button>
+      }
+    </mat-radio-group>
+  </fieldset>
+  @if (error()) {
+    <small role="alert">{{ error() }}</small>
+  } @else if (hint()) {
+    <small>{{ hint() }}</small>
+  }
 </div>

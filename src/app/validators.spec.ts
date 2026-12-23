@@ -3,14 +3,16 @@ import {
   createMinLengthValidator,
   createRegexValidator,
   isNotEmptyValidator,
-  isTwoCharsOrMoreValidator
+  isTwoCharsOrMoreValidator,
 } from './validators';
 
 describe('validators', () => {
   it('does not throw when string validators receive checkbox array values', () => {
     expect(isTwoCharsOrMoreValidator.checkFn([] as unknown as string)).toBeTrue();
     expect(createMinLengthValidator(3).checkFn([] as unknown as string)).toBeTrue();
-    expect(createRegexValidator(/^[A-Z]+$/, 'uppercase').checkFn([] as unknown as string)).toBeTrue();
+    expect(
+      createRegexValidator(/^[A-Z]+$/, 'uppercase').checkFn([] as unknown as string),
+    ).toBeTrue();
   });
 
   it('keeps required validation for checkbox values', () => {
@@ -23,5 +25,3 @@ describe('validators', () => {
     expect(checkboxNotEmptyValidator.checkFn(['Gaming'])).toBeTrue();
   });
 });
-
-

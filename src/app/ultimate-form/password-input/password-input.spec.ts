@@ -8,12 +8,12 @@ describe('PasswordInput', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PasswordInput]
-    })
-    .compileComponents();
+      imports: [PasswordInput],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(PasswordInput);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('name', 'demo');
     fixture.detectChanges();
   });
 

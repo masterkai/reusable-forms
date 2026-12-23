@@ -8,12 +8,12 @@ describe('CheckboxGroup', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CheckboxGroup]
-    })
-    .compileComponents();
+      imports: [CheckboxGroup],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(CheckboxGroup);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('name', 'demo');
     fixture.detectChanges();
   });
 

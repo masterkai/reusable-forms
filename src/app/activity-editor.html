@@ -1,0 +1,57 @@
+<mat-stepper
+  [linear]="false"
+  animationDuration="0ms"
+  labelPosition="bottom"
+  (selectionChange)="status = ''; $event.selectedIndex === 2 && review()"
+>
+  <mat-step label="基本資料">
+    <app-ultimate-form
+      #basic
+      [fields]="fields"
+      [initialValues]="initial"
+      [isButtonVisible]="false"
+      [isDisplayNameVisible]="true"
+      [validateOn]="change"
+      (valueChange)="status = ''"
+    />
+    <div class="actions">
+      <button type="button" mat-button (click)="saveDraft()">暫存草稿</button
+      ><button type="button" mat-flat-button (click)="advance(0)">下一步</button>
+    </div>
+  </mat-step>
+  <mat-step label="活動時間">
+    <app-ultimate-form
+      #schedule
+      [fields]="dates"
+      [multiFieldValidators]="rules"
+      [isButtonVisible]="false"
+      [isDisplayNameVisible]="true"
+      [validateOn]="change"
+      (valueChange)="status = ''"
+    />
+    <div class="actions">
+      <button type="button" mat-button matStepperPrevious>上一步</button
+      ><button type="button" mat-button (click)="saveDraft()">暫存草稿</button
+      ><button type="button" mat-flat-button (click)="advance(1)">下一步</button>
+    </div>
+  </mat-step>
+  <mat-step label="確認">
+    <h2>變更摘要</h2>
+    @for (c of changes; track c.name) {
+      <div class="diff">
+        <strong>{{ c.label }}</strong
+        ><span>{{ c.before || '（空白）' }}</span
+        ><span aria-label="改為">→</span><span>{{ c.after || '（空白）' }}</span>
+      </div>
+    } @empty {
+      <p>沒有變更</p>
+    }
+    <div class="actions">
+      <button type="button" mat-button matStepperPrevious>上一步</button
+      ><button type="button" mat-flat-button (click)="confirm()">確認儲存</button>
+    </div>
+  </mat-step>
+  <ng-template matStepperIcon="edit" let-index="index">{{ index + 1 }}</ng-template>
+  <ng-template matStepperIcon="done" let-index="index">{{ index + 1 }}</ng-template>
+</mat-stepper>
+<p role="status">{{ status }}</p>

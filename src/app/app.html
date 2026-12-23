@@ -1,21 +1,35 @@
-<!--<app-ultimate-form-->
-<!--        (submit)="onFormSubmit($event)"-->
-<!--        [fields]="formFields"-->
-<!--        [flexDirection]="'column'"-->
-<!--        [globalValidators]="globalValidators"-->
-<!--        [isButtonVisible]="true"-->
-<!--        [isDisplayNameVisible]="true"-->
-<!--        [multiFieldValidators]="multiFieldValidators"-->
-<!--        [validateOn]="validateOn.Submit"-->
-<!--/>-->
-
-<app-ultimate-form
-  (valueChange)="onFormSubmit($event)"
-  [fields]="formFields"
-  [flexDirection]="'column'"
-  [globalValidators]="globalValidators"
-  [isButtonVisible]="false"
-  [isDisplayNameVisible]="true"
-  [multiFieldValidators]="multiFieldValidators"
-  [validateOn]="validateOn.Change"
-/>
+<header>
+  <strong>UltimateForm</strong>
+  <nav>
+    <button mat-button [attr.aria-pressed]="!activity" (click)="activity = false">獨立表單</button
+    ><button mat-button [attr.aria-pressed]="activity" (click)="activity = true; submitted = false">
+      活動編輯
+    </button>
+  </nav>
+</header>
+<main>
+  @if (activity) {
+    <h1>活動編輯</h1>
+    @defer (on immediate) {
+      <app-activity-editor />
+    }
+  } @else {
+    <h1>獨立表單</h1>
+    @defer (on immediate) {
+      <app-ultimate-form
+        (submit)="submitted = true"
+        (valueChange)="submitted = false"
+        [fields]="formFields"
+        [flexDirection]="'column'"
+        [globalValidators]="globalValidators"
+        [isButtonVisible]="true"
+        [isDisplayNameVisible]="true"
+        [multiFieldValidators]="multiFieldValidators"
+        [validateOn]="validateOn.Change"
+      />
+      @if (submitted) {
+        <p role="status">驗證通過</p>
+      }
+    }
+  }
+</main>

@@ -1,7 +1,38 @@
-.container {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 600px;
-    margin: 0 auto;
+header,
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  max-width: 760px;
+  margin: auto;
+  padding: 22px 14px 0;
+}
+strong {
+  font-weight: 750;
+  font-size: 20px;
+  color: #164b96;
+  letter-spacing: -0.6px;
+}
+h1 {
+  font-size: 26px;
+  margin: 0 0 28px;
+}
+[aria-pressed='true'] {
+  background: #dbe9ff;
+}
+main {
+  box-shadow: 0 4px 22px #11385a0a;
+  border: 1px solid #dfe7f1;
+}
+@media (max-width: 500px) {
+  main {
+    margin: 16px 6px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 4px 4px 16px;
+  }
 }

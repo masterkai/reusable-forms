@@ -1,29 +1,43 @@
-button {
-    padding: 16px;
-    font-size: 1em;
-    color: #fff;
-    background-color: #007bff;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-    width: 100%;
+:host,
+section,
+mat-form-field,
+small {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
 }
-
-button:disabled {
-    background-color: #ccc;
-    color: #000;
-    cursor: not-allowed;
+form {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
-
-.ultimate-form-container {
-    display: flex;
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
 }
-
-.ultimate-form-container--column {
-    flex-direction: column;
+legend {
+  font-weight: 600;
 }
-
-.ultimate-form-container--row {
-    flex-direction: row;
+.error {
+  color: var(--mat-sys-error, #ba1a1a);
+}
+section:focus-within {
+  outline: 2px solid var(--mat-sys-primary, #075abd);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+.calendar-anchor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+  padding: 0;
+  border: 0;
+}
+textarea {
+  resize: vertical;
 }

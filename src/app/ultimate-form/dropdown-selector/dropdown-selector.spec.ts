@@ -8,9 +8,8 @@ describe('DropdownSelector', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DropdownSelector]
-    })
-    .compileComponents();
+      imports: [DropdownSelector],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DropdownSelector);
     component = fixture.componentInstance;
@@ -26,12 +25,12 @@ describe('DropdownSelector', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render prime select and label', () => {
+  it('should render Material select and label', () => {
     const label = fixture.nativeElement.querySelector('.group-label');
-    const primeSelect = fixture.nativeElement.querySelector('p-select');
+    const select = fixture.nativeElement.querySelector('mat-select');
 
     expect(label?.textContent).toContain('Country');
-    expect(primeSelect).toBeTruthy();
+    expect(select).toBeTruthy();
   });
 
   it('should emit selected value on value change', () => {

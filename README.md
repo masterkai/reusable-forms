@@ -1,60 +1,164 @@
-# ReusableForms
+# UltimateForm · Angular Material 21
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.7.
+本專案是 private Angular application。可直接執行獨立表單和活動編輯示例，也可將共用程式碼整合至其他 Angular 21 專案。示例只用合成資料，不呼叫 API。
 
-## Development server
+## 執行示例
 
-To start a local development server, run:
+驗證環境為 Node 24.16.0、npm 12.2.3、Angular core/forms 21.2.9、CLI 21.2.7、Material/CDK 21.2.12、TypeScript 5.9.3。
 
-```bash
-ng serve
+```sh
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+開啟 [localhost:4200](http://localhost:4200/)。首頁的獨立表單示範舊欄位與密碼比對。請勿輸入真實密碼。選「活動編輯」即可操作 [兩步表單](src/app/activity-editor.ts) 和 [唯讀確認頁](src/app/activity-editor.html)。
 
-## Code scaffolding
+1. 使用預填的 DEMO-001 直接下一步，或改成公開報名，試著留空網址。改回無招生後網址會從提交資料排除。
+2. 填寫起訖日期。可測試同日 23:30 到 00:30 的錯誤，再將結束日期改為隔天。時間和備註均可留空。
+3. 點步驟標題可跳步。「暫存草稿」只在此元件記憶體保留完整快照，切換示例或重新整理會清除。確認時會驗證全部步驟，缺資料時返回第一個錯誤。
+4. 第一次有效儲存會模擬活動名稱錯誤。修改名稱後再按確認儲存，成功才更新基準並清空差異。
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+[手機截圖](docs/activity-390.png) · [桌面截圖](docs/activity-1440.png)
 
-```bash
-ng generate component component-name
+## 宿主設定與 ic-event 整合
+
+專案未發布 npm。保留相對目錄，將 [public-api.ts](src/app/public-api.ts)、[types.ts](src/app/types.ts)、[validators.ts](src/app/validators.ts) 與 [ultimate-form/](src/app/ultimate-form/) 的非測試原始檔放入宿主的 `src/app/reusable-forms/`。從宿主 `src/app/` 下的元件使用 `import { UltimateForm, ValidateOn } from './reusable-forms/public-api';`。本庫內的範例則從 `./public-api` 引入。
+
+- Angular 21 宿主安裝 `npm install @angular/material@21.2.12 @angular/cdk@21.2.12`，保留相容的 Angular forms、RxJS 和 TypeScript strict。
+- 在全域 styles.css 載入一次 `@import '@angular/material/prebuilt-themes/azure-blue.css';`。已有 Material 3 主題可沿用。元件不設定 body 或品牌主題，不需要外部字型、圖示 CDN 或動畫 provider。
+- date 欄位需要 DateAdapter。參閱 [app.config.ts](src/app/app.config.ts)，從 `@angular/material/core` 引入 `provideNativeDateAdapter` 並加入 application providers。也可提供等效的 Date adapter。
+- ic-event 宿主負責 API、授權、依照可寫欄位白名單產生 PATCH，以及 Oracle HHmm 和 HH:mm 格式轉換。勿將唯讀代號或隱藏草稿直接送往 API。
+
+## 簡單表單與回填
+
+以下元件可放在此專案的 `src/app/` 下。
+
+```ts
+import { Component } from '@angular/core';
+import { UltimateForm, FieldConfig, FormValues, ValidateOn,
+  isEmailValidator, optional, fieldsMatchValidator } from './public-api';
+
+@Component({
+  selector: 'app-profile-example',
+  imports: [UltimateForm],
+  template: `
+    <app-ultimate-form #form [fields]="fields" [initialValues]="record"
+      [multiFieldValidators]="rules" [validateOn]="mode"
+      [isButtonVisible]="true" [isDisplayNameVisible]="true"
+      submitLabel="儲存" (submit)="save($event)" />
+  `
+})
+export class ProfileExample {
+  mode = ValidateOn.Submit;
+  record = { name: 'Demo', email: null };
+  fields: FieldConfig[] = [
+    { name: 'name', required: true },
+    { name: 'email', validators: [optional(isEmailValidator)] },
+    { name: 'repeat', displayName: '再次輸入信箱' }
+  ];
+  rules = [fieldsMatchValidator(this.fields[1], this.fields[2])];
+  saved?: FormValues;
+  save(values: FormValues) { this.saved = values; }
+}
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+若改用外部按鈕，將上例的 `[isButtonVisible]` 改為 `false`，在元件外放置 `<button type="button" mat-flat-button (click)="form.submitForm()">儲存</button>`，並將 `MatButtonModule` 從 `@angular/material/button` 加到宿主 imports。勿巢狀 form。內建按鈕隱藏時 Enter 不會自動送出。Stepper 的下一步只呼叫 `validate()`，失敗呼叫 `focusFirstInvalid()`，成功才前進。跨實例規則由宿主驗證。
 
-```bash
-ng generate --help
+## 公開型別
+
+```ts
+export type FormValue = string | string[];
+export type FormValues = Record<string, FormValue>;
+export type InputValues = Record<string, FormValue | null>;
+export type FieldErrors = Record<string, string[]>;
+export interface FieldOption {
+  label: string;
+  value: string;
+  disabled?: boolean;
+}
+export interface FieldConfig {
+  name: string;
+  displayName?: string;
+  type?: string;
+  hint?: string;
+  width?: string;
+  options?: string[] | FieldOption[];
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  visibleWhen?: (values: Readonly<FormValues>) => boolean;
+  requiredWhen?: (values: Readonly<FormValues>) => boolean;
+  placeholder?: string;
+  rows?: number;
+  validators?: Validator[];
+}
+
+export interface Validator {
+  checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
+
+export interface MultiFieldValidator extends Validator {
+  fieldsInvolved: string[];
+}
+
+export enum ValidateOn {
+  Submit = 'submit',
+  Change = 'change',
+}
 ```
 
-## Building
+`fields` 接受 `(FieldConfig | string)[]`。字串等同 text，預設標籤為 name。name 須非空且唯一，不可為 `__proto__`、`constructor`、`prototype`。未知類型、重複選項代碼和不存在的跨欄鍵會拋出設定錯誤。設定變更請提供新陣列或物件。條件與驗證函式需保持純函式。
 
-To build the project run:
+| type | 內容與值 |
+| --- | --- |
+| text、password、textarea | 原始字串，textarea 可指定 rows |
+| number | 字串，含 '0'、小數和空字串，使用 decimal inputmode |
+| select、dropdown、radio | 選項 value 字串，未選為空字串 |
+| checkbox | string[]，依選項排序並去重 |
+| date、time | 有效提交時為本地 YYYY-MM-DD、24 小時制 HH:mm 或空字串。草稿可包含未完成值 |
 
-```bash
-ng build
+選項可用字串陣列或 label/value 物件陣列，支援 disabled。缺少選項時保留原代碼並提示。沒有選項時使用空陣列。未指定 width 時採容器配置。
+
+## 輸入、事件與控制
+
+| 輸入 | 行為 |
+| --- | --- |
+| fields、isButtonVisible、isDisplayNameVisible、validateOn | 四項必填。隱藏標籤仍提供可讀名稱 |
+| flexDirection、containerWidth、gapBetweenFields | 預設 column、100%、16px。row 可換行 |
+| initialValues、submitLabel | 預設 {}、Submit。null 轉為空值 |
+| globalValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |
+| readonly、disabled、submitting | 預設 false。任一為真即禁止提交，submitting 僅鎖定送出 |
+
+- `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
+- `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
+- `validityChange: boolean` 初次計算及整體有效性改變時通知。`dirtyChange: boolean` 只在首次編輯變為 true 及重設回 false 時通知。
+
+| 方法 | 用法 |
+| --- | --- |
+| getValues() / getSubmitValues() | 回傳 FormValues 快照。後者排除隱藏和停用欄，不觸發驗證或提交 |
+| setValues(values: InputValues, options?) / patchValues(values: InputValues, options?) | 全量替換缺鍵清空 / 局部改值。預設不改基準、dirty 或發送 valueChange，傳入 {emitEvent:true} 每批最多通知一次 |
+| reset(values?: InputValues) | 有值時建立新基準，省略時還原。清除 touched、dirty、提交嘗試和伺服器錯誤 |
+| touchAll() / validate() | 標記適用欄位 / 顯示錯誤並回傳 boolean |
+| submitForm() / focusFirstInvalid() | 統一提交並回傳 boolean / 聚焦可操作的第一個錯誤 |
+| setServerErrors(errors: FieldErrors) | 取代後端錯誤，例如 {email:['已使用']}。實際改值才清該欄。未知、空鍵和不可編輯欄錯誤顯示於摘要，以 {} 清除 |
+
+## 遷移與驗證行為
+
+原本的 UltimateForm、selector、types、validators 和個別控制項路徑保留。新程式建議用 public-api。PrimeNG 與 PrimeIcons 已移除，原有 p-* 樣式需改為宿主 Material 主題。自行讀取 options 的舊程式須先區分字串和物件。
+
+- **欄位預設選填，空欄不會停用提交按鈕。** required 或 requiredWhen 要求非空值，空白字串和空陣列不合格。只用 trim 判斷，不改密碼。舊的 isNotEmptyValidator、checkboxNotEmptyValidator、globalValidators 和其他明確設定的驗證仍會檢查空值。選填格式規則請用 optional。
+- ValidateOn.Submit 在嘗試提交或 validate 後顯示錯誤，ValidateOn.Change 在互動或失焦時顯示。兩者皆即時計算有效性。跨欄規則以 fieldsInvolved 對應錯誤，涉及隱藏或停用欄位時暫停。
+- 舊版初始化時可能發出 valueChange。現在初始化不發草稿事件，讀取起始值請用 getValues。
+
+## 驗證與後續
+
+```sh
+npm run build -- --configuration production
+npm test -- --watch=false --browsers=ChromeHeadless
+npm run test:browser
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-"# reusable-forms" 
+P4 待辦包含遠端 autocomplete、檔案上傳、async validator、FormArray、CVA、獨立 library 和私有 npm 發布。

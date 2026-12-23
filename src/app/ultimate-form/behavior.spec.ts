@@ -1,0 +1,349 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatRadioButtonHarness } from '@angular/material/radio/testing';
+import {
+  UltimateForm,
+  FieldConfig,
+  FormValues,
+  ValidateOn,
+  optional,
+  isEmailValidator,
+  isNotEmptyValidator,
+  checkboxNotEmptyValidator,
+  fieldsMatchValidator,
+} from '../public-api';
+
+describe('UltimateForm', () => {
+  let fixture: ComponentFixture<UltimateForm>, form: UltimateForm, root: HTMLElement;
+  function setup(fields: (FieldConfig | string)[], extra: Record<string, unknown> = {}) {
+    fixture = TestBed.createComponent(UltimateForm);
+    form = fixture.componentInstance;
+    root = fixture.nativeElement;
+    for (const [k, v] of Object.entries({
+      fields,
+      isButtonVisible: true,
+      isDisplayNameVisible: true,
+      validateOn: ValidateOn.Change,
+      ...extra,
+    }))
+      fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    return TestbedHarnessEnvironment.loader(fixture);
+  }
+  function set(key: string, value: unknown) {
+    fixture.componentRef.setInput(key, value);
+    fixture.detectChanges();
+  }
+  function type(value: string, i = 0) {
+    const input = root.querySelectorAll('input')[i];
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+  it('T02 strings, zero, decimals, empty values and select alias', async () => {
+    const loader = setup(
+      ['text', 'password', 'number', 'radio', 'checkbox', 'select', 'dropdown'].map((type) => ({
+        name: type,
+        type,
+        options: ['A'],
+      })),
+    );
+    expect(form.getValues()).toEqual({
+      text: '',
+      password: '',
+      number: '',
+      radio: '',
+      checkbox: [],
+      select: '',
+      dropdown: '',
+    });
+    type('Ada');
+    type(' p ', 1);
+    type('0', 2);
+    expect(form.getValues()['number']).toBe('0');
+    type('0.5', 2);
+    await (await loader.getHarness(MatRadioButtonHarness)).check();
+    await (await loader.getHarness(MatCheckboxHarness)).check();
+    for (const s of await loader.getAllHarnesses(MatSelectHarness)) {
+      await s.open();
+      await s.clickOptions({ text: 'A' });
+    }
+    expect(form.getValues()).toEqual({
+      text: 'Ada',
+      password: ' p ',
+      number: '0.5',
+      radio: 'A',
+      checkbox: ['A'],
+      select: 'A',
+      dropdown: 'A',
+    });
+  });
+  it('T03 codes, disabled options and ordered unique selection', async () => {
+    const loader = setup([
+      {
+        name: 'a',
+        type: 'checkbox',
+        options: ['x', 'y', 'z'].map((value) => ({
+          value,
+          label: 'same',
+          disabled: value === 'z',
+        })),
+      },
+    ]);
+    const boxes = await loader.getAllHarnesses(MatCheckboxHarness);
+    expect(await boxes[2].isDisabled()).toBeTrue();
+    await boxes[1].check();
+    await boxes[0].check();
+    expect(form.getValues()['a']).toEqual(['x', 'y']);
+    form.patchValues({ a: ['y', 'x', 'x'] });
+    expect(form.getValues()['a']).toEqual(['x', 'y']);
+  });
+  it('T04 optional blanks, required whitespace and empty arrays', () => {
+    setup([{ name: 'email', validators: [optional(isEmailValidator)] }, 'place']);
+    type('  ');
+    expect(form.submitForm()).toBeTrue();
+    type('abc');
+    expect(form.validate()).toBeFalse();
+    set('fields', [
+      { name: 'a', required: true },
+      { name: 'b', type: 'checkbox', required: true },
+    ]);
+    form.setValues({ a: '  ', b: [] });
+    expect(form.submitForm()).toBeFalse();
+    form.patchValues({ a: '0' });
+    expect(form.validate()).toBeFalse();
+    form.patchValues({ b: ['ok'] });
+    expect(form.submitForm()).toBeTrue();
+  });
+  it('T05 independent global, field, checkbox and cross errors', () => {
+    setup(
+      [
+        'a',
+        { name: 'b', validators: [isEmailValidator] },
+        { name: 'c', type: 'checkbox', validators: [checkboxNotEmptyValidator] },
+      ],
+      {
+        globalValidators: [isNotEmptyValidator],
+        multiFieldValidators: [fieldsMatchValidator({ name: 'a' }, { name: 'b' })],
+      },
+    );
+    type('wrong');
+    form.validate();
+    fixture.detectChanges();
+    for (const msg of ['cannot be empty', 'Email', 'must match', 'one option'])
+      expect(root.textContent).toContain(msg);
+    type('wrong', 1);
+    expect(root.textContent).not.toContain('must match');
+    expect(root.textContent).toContain('Email');
+  });
+  it('T06 Submit, Change, external control and single native submit', () => {
+    setup([{ name: 'a', required: true }], { validateOn: ValidateOn.Submit });
+    const send = spyOn(form.submit, 'emit');
+    type(' ');
+    expect(root.textContent).not.toContain('必填');
+    root.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('必填');
+    type('ok');
+    root.querySelector('form')!.requestSubmit();
+    expect(send).toHaveBeenCalledTimes(1);
+    set('isButtonVisible', false);
+    root.querySelector('form')!.requestSubmit();
+    expect(send).toHaveBeenCalledTimes(1);
+    form.reset();
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('必填');
+    expect(form.validate()).toBeFalse();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('必填');
+    form.reset();
+    set('validateOn', ValidateOn.Change);
+    root.querySelector('input')!.focus();
+    root.querySelector('input')!.blur();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('必填');
+  });
+  it('T07 late records, null, batch events, dirty and baseline', () => {
+    setup([], { initialValues: { a: 'early' } });
+    set('fields', ['a', { name: 'b', required: true }]);
+    expect(form.getValues()['a']).toBe('early');
+    const edits = spyOn(form.valueChange, 'emit'),
+      dirty = spyOn(form.dirtyChange, 'emit'),
+      valid = spyOn(form.validityChange, 'emit');
+    set('initialValues', { a: null, b: 'late' });
+    expect(form.getValues()).toEqual({ a: '', b: 'late' });
+    form.setValues({ a: 'one' });
+    expect(edits).not.toHaveBeenCalled();
+    expect(form.getValues()['b']).toBe('');
+    form.patchValues({ a: 'two', b: 'three' }, { emitEvent: true });
+    form.patchValues({ b: 'three' }, { emitEvent: true });
+    expect(edits).toHaveBeenCalledTimes(1);
+    expect(dirty).not.toHaveBeenCalled();
+    type('user');
+    form.reset();
+    expect(form.getValues()['b']).toBe('late');
+    form.reset({ a: 'new' });
+    form.patchValues({ a: null });
+    form.reset();
+    expect(form.getValues()['a']).toBe('new');
+    expect(dirty.calls.allArgs()).toEqual([[true], [false]]);
+    expect(valid.calls.allArgs()).toEqual([[true], [false], [true], [false]]);
+  });
+  it('T08 preserves edits across reorder, initial replay and remount', () => {
+    setup(['x', 'y'], { initialValues: { x: 'old' } });
+    const edits = spyOn(form.valueChange, 'emit');
+    type('user');
+    set('fields', ['y', 'x']);
+    set('initialValues', { x: 'old' });
+    set('initialValues', { x: 'new' });
+    expect(form.getValues()['x']).toBe('user');
+    set('fields', ['y']);
+    set('fields', ['x', 'y']);
+    expect(form.getValues()['x']).toBe('');
+    type('once');
+    expect(edits).toHaveBeenCalledTimes(2);
+  });
+  it('T09 visibility, locks, conditional required and paused cross rules', () => {
+    setup(
+      [
+        'mode',
+        { name: 'id', type: 'radio', readonly: true, required: true, options: ['X'] },
+        { name: 'off', disabled: true, required: true },
+        { name: 'url', visibleWhen: (v) => v['mode'] === 'on', requiredWhen: () => true },
+      ],
+      { multiFieldValidators: [fieldsMatchValidator({ name: 'off' }, { name: 'url' })] },
+    );
+    expect(root.querySelector('mat-radio-group')).toBeNull();
+    expect(form.validate()).toBeTrue();
+    form.patchValues({ mode: 'on' });
+    expect(form.validate()).toBeFalse();
+    form.patchValues({ url: 'url', mode: 'off' });
+    expect(form.getValues()['url']).toBe('url');
+    expect(form.getSubmitValues()).toEqual({ mode: 'off', id: '' });
+    set('readonly', true);
+    expect(form.submitForm()).toBeFalse();
+    set('disabled', true);
+    expect(form.getSubmitValues()).toEqual({});
+  });
+  it('T10 independent radios and defensive snapshots', async () => {
+    const fields = [
+      { name: 'x', type: 'radio', options: ['yes'] },
+      { name: 'y', type: 'checkbox', options: ['yes'] },
+    ];
+    const a = setup(fields),
+      first = form,
+      firstRoot = root;
+    const b = setup(fields);
+    root.after(firstRoot);
+    for (const loader of [a, b]) await (await loader.getHarness(MatRadioButtonHarness)).check();
+    expect(await (await a.getHarness(MatRadioButtonHarness)).isChecked()).toBeTrue();
+    expect(first.getValues()['x']).toBe('yes');
+    form.valueChange.subscribe((values: FormValues) => (values['y'] as string[]).push('no'));
+    await (await b.getHarness(MatCheckboxHarness)).check();
+    (form.getValues()['y'] as string[]).push('no');
+    expect(form.getSubmitValues()['y']).toEqual(['yes']);
+  });
+  it('T11 server summary, actual changes, focus and request lock', () => {
+    setup(['a', 'b', { name: 'c', readonly: true }]);
+    form.setServerErrors({ b: ['conflict'], unknown: ['unknown'], c: ['locked'] });
+    fixture.detectChanges();
+    expect(root.querySelector('.summary')?.textContent).toContain('locked');
+    form.patchValues({ b: '', a: 'new' });
+    expect(form.submitForm()).toBeFalse();
+    expect(document.activeElement).toBe(root.querySelectorAll('input')[1]);
+    type('fixed', 1);
+    expect(root.textContent).not.toContain('conflict');
+    expect(form.validate()).toBeFalse();
+    form.setServerErrors({});
+    set('submitting', true);
+    expect(form.submitForm()).toBeFalse();
+    set('submitting', false);
+    expect(form.submitForm()).toBeTrue();
+  });
+  it('T14 missing code, option relabel and retained value', async () => {
+    setup([{ name: 'code', type: 'select' }], { initialValues: { code: 'A' } });
+    expect(root.textContent).toContain('未包含');
+    set('fields', [{ name: 'code', type: 'select', options: [{ value: 'A', label: 'updated' }] }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.getValues()['code']).toBe('A');
+    expect(root.textContent).toContain('updated');
+  });
+  for (const fields of [
+    ['x', 'x'],
+    [' '],
+    ['constructor'],
+    ['prototype'],
+    ['__proto__'],
+    [{ name: 'x', type: 'bad' }],
+    [{ name: 'x', options: ['a', 'a'] }],
+  ]) {
+    it('T14 rejects ' + JSON.stringify(fields), () =>
+      expect(() => setup(fields)).toThrowError(/name|unsupported|duplicate/),
+    );
+  }
+  it('T14 missing cross key', () =>
+    expect(() =>
+      setup(['a'], {
+        multiFieldValidators: [fieldsMatchValidator({ name: 'a' }, { name: 'missing' })],
+      }),
+    ).toThrowError(/missing/));
+
+  it('T09 readonly choice controls cannot take keyboard input, and removed focus returns', async () => {
+    setup(
+      [
+        'focus',
+        'other',
+        ...['select', 'checkbox', 'radio'].map((type) => ({
+          name: type,
+          type,
+          readonly: true,
+          options: ['A'],
+        })),
+      ],
+      { isDisplayNameVisible: false, initialValues: { radio: 'A', checkbox: ['A'], select: 'A' } },
+    );
+    expect(root.querySelector('mat-select,mat-checkbox,mat-radio-button')).toBeNull();
+    const input = root.querySelector('input')!;
+    input.focus();
+    expect(input.getAttribute('aria-label')).toBe('focus');
+    set('fields', ['other']);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('input'));
+  });
+  it('T07 emits initial validity once, then only transitions', () => {
+    fixture = TestBed.createComponent(UltimateForm);
+    form = fixture.componentInstance;
+    const emit = spyOn(form.validityChange, 'emit');
+    for (const [k, v] of Object.entries({
+      fields: [{ name: 'x', required: true }],
+      isButtonVisible: false,
+      isDisplayNameVisible: false,
+      validateOn: ValidateOn.Submit,
+    }))
+      fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    form.patchValues({ x: 'A' });
+    form.patchValues({ x: 'B' });
+    form.validate();
+    form.reset();
+    expect(emit.calls.allArgs()).toEqual([[false], [true], [false]]);
+  });
+  for (const width of [390, 768, 1440]) {
+    it('T11 long hints and errors wrap at ' + width + 'px', () => {
+      const long = '欄位有誤，請確認輸入內容。'.repeat(30);
+      setup([{ name: 'a', hint: long, width: '1800px' }, 'b'], { flexDirection: 'row' });
+      root.style.width = width + 'px';
+      root.style.maxWidth = 'none';
+      form.setServerErrors({ b: [long] });
+      fixture.detectChanges();
+      expect(root.textContent).toContain(long);
+      expect(root.scrollWidth).toBeLessThanOrEqual(width);
+      for (const el of root.querySelectorAll<HTMLElement>('mat-hint,mat-error')) {
+        expect(el.getBoundingClientRect().height).toBeGreaterThan(20);
+      }
+    });
+  }
+});

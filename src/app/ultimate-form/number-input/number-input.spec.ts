@@ -8,12 +8,12 @@ describe('NumberInput', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [NumberInput]
-    })
-    .compileComponents();
+      imports: [NumberInput],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(NumberInput);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('name', 'demo');
     fixture.detectChanges();
   });
 

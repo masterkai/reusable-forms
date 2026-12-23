@@ -1,22 +1,17 @@
-<div class="wrapper" (focusout)="onBlur()">
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+  <fieldset [attr.aria-label]="displayName() || name()">
     @if (isDisplayNameVisible()) {
-        <span class="group-label">{{ (displayName() || name()) | titlecase }}</span>
+      <legend>{{ displayName() || name() }}</legend>
     }
-    <div class="options-wrapper">
-        @for (option of options(); track option) {
-            <div class="option-row">
-                <p-checkbox
-                        [binary]="true"
-                        [inputId]="name() + '-' + option"
-                        [name]="name()"
-                        [ngModel]="isChecked(option)"
-                        (ngModelChange)="optionChanged(option, $event)"
-                />
-                <label [for]="name() + '-' + option">{{ option }}</label>
-            </div>
-        }
-    </div>
+    @for (o of options(); track o) {
+      <mat-checkbox [checked]="value().includes(o)" (change)="toggle(o, $event.checked)">{{
+        o
+      }}</mat-checkbox>
+    }
+  </fieldset>
+  @if (error()) {
+    <small role="alert">{{ error() }}</small>
+  } @else if (hint()) {
+    <small>{{ hint() }}</small>
+  }
 </div>
-@if (error()) {
-  <small class="error-message">{{ error() }}</small>
-}
