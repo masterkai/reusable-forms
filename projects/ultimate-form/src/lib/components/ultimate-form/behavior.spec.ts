@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
@@ -428,6 +429,38 @@ describe('UltimateForm', () => {
       { fullName: '' },
     ]);
     expect(cvaChange).toHaveBeenCalled();
+  });
+  it('enforces FormArray min/max items and validates each item', () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          maxItems: 2,
+          itemFields: [{ name: 'name', required: true }],
+        },
+      ],
+    });
+    const add = () => root.querySelector<HTMLButtonElement>('.form-array > button')!;
+    const remove = () => root.querySelector<HTMLButtonElement>('.array-item button');
+    expect(root.querySelectorAll('.array-item').length).toBe(1);
+    expect(remove()).toBeNull();
+    expect(add().disabled).toBeFalse();
+    expect(form.validate()).toBeFalse();
+    const first = root.querySelector<HTMLInputElement>('.array-item input')!;
+    first.value = 'Ada';
+    first.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+    add().click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.array-item').length).toBe(2);
+    const array = fixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    expect(array.config().maxItems).toBe(2);
+    expect(array.items.length).toBe(2);
+    expect(array.atMax).toBeTrue();
+    expect(add().disabled).toBeTrue();
+    expect(remove()?.disabled).toBeFalse();
   });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {
