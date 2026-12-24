@@ -25,7 +25,7 @@ import { DateField } from '../date-field/date-field';
 import { TimeField } from '../time-field/time-field';
 import { same, sameRecord } from '../../utils/values';
 import { Field, isCross, normalize, validateField } from '../../models/field';
-import { startWith, pairwise } from 'rxjs';
+import { catchError, forkJoin, from, isObservable, of, pairwise, startWith, Subscription, take } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import {
   FieldConfig,
@@ -34,6 +34,7 @@ import {
   InputValues,
   FieldErrors,
   Validator,
+  AsyncValidator,
   MultiFieldValidator,
   ValidateOn,
   FormBreakpoint,
@@ -82,6 +83,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   containerWidth = input('100%');
   gapBetweenFields = input('16px');
   globalValidators = input<Validator[]>();
+  globalAsyncValidators = input<AsyncValidator[]>();
   multiFieldValidators = input<MultiFieldValidator[]>();
   valueChange = output<FormValues>();
   submit = output<FormValues>();
@@ -112,6 +114,13 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   private cvaOnChange: (value: FormValues) => void = () => {};
   private cvaOnTouched: () => void = () => {};
   private validatorChange: () => void = () => {};
+  private asyncErrors: Record<string, string[]> = {};
+  private asyncPending = new Set<string>();
+  private asyncSnapshots = new Map<string, string>();
+  private asyncSubscriptions = new Map<string, Subscription>();
+  private asyncRulesVersion = 0;
+  private lastValidationSignature?: string;
+  private lastPending = false;
 
   protected get blocked() {
     return this.cvaDisabled || this.readonly() || this.disabled() || this.submitting();
@@ -142,8 +151,8 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
             .map((field) => [
               field,
               field.errors.length || !field.editable
-                ? field.errors
-                : validateField(field, this.globalValidators() ?? []),
+                ? [...field.errors, ...(this.asyncErrors[field.name] ?? [])]
+                : [...validateField(field, this.globalValidators() ?? []), ...(this.asyncErrors[field.name] ?? [])],
             ] as const)
             .filter(([, errors]) => errors.length)
             .map(([field, errors]) => [field.name, errors]),
@@ -152,6 +161,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
           .filter((array) => !this.arrayValidity[array.name])
           .map((array) => array.name),
         summary: this.summary,
+        pending: this.asyncPending.size > 0,
       },
     };
   }
@@ -168,6 +178,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   }
   ngOnDestroy() {
     this.rows.forEach((f) => f.subscription.unsubscribe());
+    this.asyncSubscriptions.forEach((subscription) => subscription.unsubscribe());
   }
   protected blur(f: Field) {
     this.cvaOnTouched();
@@ -308,6 +319,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
     });
     for (const [name, f] of old) {
       f.subscription.unsubscribe();
+      this.cancelAsync(name);
       delete this.server[name];
       if (!load && !names.has(name)) delete this.baseline[name];
     }
@@ -326,6 +338,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
     return Math.max(1, Math.min(12, value ?? 12));
   }
   private collectRules() {
+    this.asyncRulesVersion++;
     const rules = [
       ...(this.multiFieldValidators() ?? []),
       ...(this.globalValidators() ?? []),
@@ -476,15 +489,37 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
     for (const f of this.rows) {
       const errors = local.get(f)!;
       const server = f.editable && Object.hasOwn(this.server, f.name) ? this.server[f.name] : [];
+      const asyncRules = this.asyncRules(f);
+      if (f.editable && !errors.length && !server.length && asyncRules.length) {
+        this.startAsyncValidation(f, asyncRules);
+      } else {
+        this.cancelAsync(f.name);
+      }
+      const asyncErrors = this.asyncErrors[f.name] ?? [];
       const show =
         this.attempted ||
         (this.validateOn() === ValidateOn.Change && (f.control.dirty || f.control.touched));
-      f.errors = [...new Set([...(show ? errors : []), ...server])];
-      if (errors.length || server.length) this.valid = false;
+      f.errors = [...new Set([...(show ? errors : []), ...server, ...(show ? asyncErrors : [])])];
+      if (errors.length || server.length || asyncErrors.length || this.asyncPending.has(f.name))
+        this.valid = false;
     }
+    const pending = this.asyncPending.size > 0;
     if (this.valid !== this.lastValid) {
       this.lastValid = this.valid;
       this.validityChange.emit(this.valid);
+    }
+    if (pending !== this.lastPending) {
+      this.lastPending = pending;
+      this.pendingChange.emit(pending);
+    }
+    const validationSignature = JSON.stringify({
+      valid: this.valid,
+      pending,
+      errors: this.rows.map((f) => [f.name, this.asyncErrors[f.name] ?? [], f.errors]),
+      summary: this.summary,
+    });
+    if (validationSignature !== this.lastValidationSignature) {
+      this.lastValidationSignature = validationSignature;
       this.validatorChange();
     }
     const fieldShell = active?.closest<HTMLElement>('.field-shell');
@@ -498,5 +533,57 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
           this.host.querySelector<HTMLElement>('form')?.focus();
       });
     }
+  }
+
+  pendingChange = output<boolean>();
+
+  private asyncRules(field: Field): AsyncValidator[] {
+    return [...(this.globalAsyncValidators() ?? []), ...(field.config.asyncValidators ?? [])];
+  }
+
+  private cancelAsync(name: string) {
+    this.asyncSubscriptions.get(name)?.unsubscribe();
+    this.asyncSubscriptions.delete(name);
+    this.asyncSnapshots.delete(name);
+    this.asyncPending.delete(name);
+    delete this.asyncErrors[name];
+  }
+
+  private startAsyncValidation(field: Field, rules: AsyncValidator[]) {
+    const snapshot = `${this.asyncRulesVersion}:${JSON.stringify(field.control.value)}`;
+    if (this.asyncSnapshots.get(field.name) === snapshot) return;
+    this.asyncSubscriptions.get(field.name)?.unsubscribe();
+    this.asyncSnapshots.set(field.name, snapshot);
+    this.asyncPending.add(field.name);
+    delete this.asyncErrors[field.name];
+    const values = this.getValues();
+    const checks = rules.map((rule) => {
+      try {
+        const result = rule.checkFn(field.control.value, values);
+        const observable = isObservable(result)
+          ? result
+          : result instanceof Promise
+            ? from(result)
+            : of(result);
+        return observable.pipe(
+          take(1),
+          catchError(() => of(false)),
+        );
+      } catch {
+        return of(false);
+      }
+    });
+    const subscription = forkJoin(checks).subscribe((passed) => {
+      if (this.asyncSnapshots.get(field.name) !== snapshot) return;
+      this.asyncPending.delete(field.name);
+      this.asyncSubscriptions.delete(field.name);
+      const failed = rules
+        .filter((_rule, index) => !passed[index])
+        .map((rule) => rule.errorMessage);
+      if (failed.length) this.asyncErrors[field.name] = failed;
+      else delete this.asyncErrors[field.name];
+      this.refresh();
+    });
+    this.asyncSubscriptions.set(field.name, subscription);
   }
 }

@@ -5,6 +5,7 @@ import { JsonPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   UltimateForm,
+  AsyncValidator,
   FieldConfig,
   FormArrayConfig,
   FormSection,
@@ -46,13 +47,26 @@ export class App {
   ];
   workshopGlobalValidators: Validator[] = [];
   workshopMultiFieldValidators: MultiFieldValidator[] = [];
+  genericPending = false;
+  readonly nameAvailabilityValidator: AsyncValidator = {
+    errorMessage: '這個名稱目前已被使用，請換一個。',
+    checkFn: async (value) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return String(value).trim().toLowerCase() !== 'admin';
+    },
+  };
   genericSections: FormSection[] = [
     {
       id: 'identity',
       title: 'Profile',
       description: 'A section can group fields without taking over form state or validation.',
       fields: [
-        { name: 'name', layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } } },
+        {
+          name: 'name',
+          hint: '輸入 admin 可觀察非同步驗證錯誤。',
+          asyncValidators: [this.nameAvailabilityValidator],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
         {
           name: 'myFavoriteFruit',
           displayName: 'My Favorite Fruit',

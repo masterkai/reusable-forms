@@ -1,3 +1,5 @@
+import { Observable } from 'rxjs';
+
 export type FormValue = string | string[] | FormValues | FormValues[];
 export interface FormValues {
   [key: string]: FormValue;
@@ -44,6 +46,7 @@ export interface FieldConfig {
   placeholder?: string;
   rows?: number;
   validators?: Validator[];
+  asyncValidators?: AsyncValidator[];
   layout?: FieldLayout;
   choiceLayout?: ChoiceLayout;
 }
@@ -68,6 +71,13 @@ export interface FormArrayConfig {
 
 export interface Validator {
   checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
+
+export type AsyncValidationResult = boolean | Promise<boolean> | Observable<boolean>;
+
+export interface AsyncValidator {
+  checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
   errorMessage: string;
 }
 

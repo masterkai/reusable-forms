@@ -8,6 +8,7 @@ import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatRadioButtonHarness } from '@angular/material/radio/testing';
 import {
   UltimateForm,
+  AsyncValidator,
   FieldConfig,
   FormValues,
   ValidateOn,
@@ -511,6 +512,34 @@ describe('UltimateForm', () => {
     input.blur();
     hostFixture.detectChanges();
     expect(control.touched).toBeTrue();
+  });
+  it('runs async validators and exposes pending state', async () => {
+    const available: AsyncValidator = {
+      errorMessage: 'This username is already taken.',
+      checkFn: async (value) => {
+        await Promise.resolve();
+        return value !== 'taken';
+      },
+    };
+    setup([{ name: 'username', asyncValidators: [available] }]);
+    const pending = spyOn(form.pendingChange, 'emit');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+
+    type('taken');
+    expect(form.validate()).toBeFalse();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+    expect(root.textContent).toContain('already taken');
+
+    type('free');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+    expect(root.textContent).not.toContain('already taken');
+    expect(pending.calls.allArgs()).toEqual([[false], [true], [false], [true], [false]]);
   });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {

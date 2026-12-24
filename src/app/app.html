@@ -102,6 +102,7 @@
       <app-ultimate-form
         (submit)="saveGeneric($event)"
         (valueChange)="submitted = false"
+        (pendingChange)="genericPending = $event"
         [sections]="genericSections"
         [globalValidators]="genericGlobalValidators"
         [isButtonVisible]="true"
@@ -109,6 +110,9 @@
         [multiFieldValidators]="genericMultiFieldValidators"
         [validateOn]="validateOn.Change"
       />
+      @if (genericPending) {
+        <p role="status">正在檢查名稱是否可用…</p>
+      }
       @if (submitted) {
         <p role="status">驗證通過</p>
       }
