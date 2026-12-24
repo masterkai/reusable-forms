@@ -103,6 +103,21 @@ sections: FormSection[] = [
 
 `sections` 與舊的 `fields` API 擇一使用。`fields` 和 `flexDirection` 仍可用於既有的平面表單；新 Grid 只負責表單內欄位排列，頁面的主欄、側欄和摘要卡片應由宿主元件用 CSS Grid 管理。
 
+### 為什麼使用 UltimateForm
+
+Angular Reactive Forms 提供完整的表單控制基礎；UltimateForm 則在其上封裝常見業務表單的 schema-driven UI。它適合快速建立一致、響應式、具驗證能力的 CRUD、報名與設定表單。
+
+| 面向 | UltimateForm | Angular Reactive Forms |
+| --- | --- | --- |
+| 開發速度 | 以 `FieldConfig` / `FormSection` 產生一致 UI | 需要自行撰寫 template 與錯誤呈現 |
+| 版面 | 內建 sections、responsive Grid、card、chip | 控制表單狀態，版面由宿主自行設計 |
+| 常見驗證 | required、條件必填、跨欄、server errors 已整合 | validator 原語完整，但 UI 行為需自行組合 |
+| 複雜資料 | 支援 nested `FormValues[]` 與 `FormArrayConfig` | `FormGroup` / `FormArray` 彈性最高 |
+| 自訂整合 | UltimateForm 與 FormArrayField 都可接 `ControlValueAccessor` | 原生 Reactive Forms API |
+| 適用場景 | 大量結構相似的業務表單 | 高度客製、巢狀或特殊互動表單 |
+
+UltimateForm 不取代 Reactive Forms；它是建立在 Angular Forms 之上的 UI layer。需要自訂欄位、async validator、複雜巢狀流程時仍可直接使用 Reactive Forms；需要快速產生一致表單時，則可使用 UltimateForm。
+
 ### Radio / checkbox 選項樣式
 
 `radio` 與 `checkbox` 預設使用 Material 控制項，也可透過 `choiceLayout.variant` 改成 `card` 或 `chip`。選項可加上 `description`、`caption` 和 `icon`；三種樣式都保留原生鍵盤與無障礙控制。
@@ -122,8 +137,8 @@ sections: FormSection[] = [
 ## 公開型別
 
 ```ts
-export type FormValue = string | string[];
-export type FormValues = Record<string, FormValue>;
+export type FormValue = string | string[] | FormValues | FormValues[];
+export interface FormValues { [key: string]: FormValue; }
 export type InputValues = Record<string, FormValue | null>;
 export type FieldErrors = Record<string, string[]>;
 export interface FieldOption {
@@ -170,6 +185,16 @@ export interface FormSection {
   description?: string;
   fields: (FieldConfig | string)[];
 }
+export interface FormArrayConfig {
+  name: string;
+  displayName?: string;
+  itemFields: (FieldConfig | string)[];
+  initialItems?: InputValues[];
+  minItems?: number;
+  maxItems?: number;
+  addLabel?: string;
+  removeLabel?: string;
+}
 
 export interface Validator {
   checkFn: (value: any) => boolean;
@@ -203,10 +228,33 @@ export enum ValidateOn {
 | 輸入 | 行為 |
 | --- | --- |
 | fields 或 sections、isButtonVisible、isDisplayNameVisible、validateOn | `fields` 與 `sections` 擇一；隱藏標籤仍提供可讀名稱 |
+| arrays | `FormArrayConfig[]` | 可重複的 item 表單；每個 item 使用同一組 `itemFields` |
 | flexDirection、containerWidth、gapBetweenFields | 預設 column、100%、16px。row 可換行 |
 | initialValues、submitLabel | 預設 {}、Submit。null 轉為空值 |
 | globalValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |
 | readonly、disabled、submitting | 預設 false。任一為真即禁止提交，submitting 僅鎖定送出 |
+
+`UltimateForm` implements `ControlValueAccessor`，因此可以直接放入 Angular Reactive Form：
+
+```html
+<app-ultimate-form formControlName="profile" [sections]="sections" ... />
+```
+
+`FormArrayConfig` 提供可重複的 item 表單：
+
+```ts
+arrays: FormArrayConfig[] = [{
+  name: 'attendees',
+  displayName: '參加者',
+  minItems: 1,
+  itemFields: [
+    { name: 'name', required: true },
+    { name: 'email', required: true },
+  ],
+}];
+```
+
+提交值會包含 `attendees: FormValues[]`。每個 item 會使用 Angular `FormArray<FormGroup>` 管理，並支援新增、移除、item 欄位驗證與 disabled 狀態。
 
 - `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
 - `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
@@ -239,4 +287,4 @@ npm run test:browser
 
 瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
-P4 待辦包含遠端 autocomplete、檔案上傳、async validator、FormArray、CVA 和私有 npm 發布。
+後續可擴充遠端 autocomplete、檔案上傳、async validator 與私有 npm 發布。FormArray 與 CVA 已支援。

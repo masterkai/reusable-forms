@@ -182,6 +182,7 @@ readonly multiFieldValidators: MultiFieldValidator[] = [
 | --- | --- | --- | --- | --- |
 | `fields` | Input | 否 | `(FieldConfig \| string)[]` | 舊版平面欄位定義；與 `sections` 擇一。 |
 | `sections` | Input | 否 | `FormSection[]` | 具標題/描述的欄位區段；使用 12 欄 CSS Grid。 |
+| `arrays` | Input | 否 | `FormArrayConfig[]` | 可新增/移除的重複 item 表單。 |
 | `isButtonVisible` | Input | 是 | `boolean` | 是否顯示元件內建的 Submit 按鈕。 |
 | `isDisplayNameVisible` | Input | 是 | `boolean` | 是否顯示欄位名稱。 |
 | `validateOn` | Input | 是 | `ValidateOn.Submit` 或 `ValidateOn.Change` | 驗證時機。 |
@@ -193,7 +194,7 @@ readonly multiFieldValidators: MultiFieldValidator[] = [
 | `valueChange` | Output | — | 欄位值物件 | 欄位值更新時發出。 |
 | `submit` | Output | — | 欄位值物件 | 驗證成功提交時發出。 |
 
-`FieldConfig.layout.colSpan` 可設定固定欄數，或 `{ mobile, tablet, desktop }` 的 responsive 欄數。`FormBreakpoint`、`ResponsiveColSpan`、`FieldLayout`、`FormSection`、`ValidateOn`、`FieldConfig`、`Validator`、`MultiFieldValidator` 與驗證器皆從 `ultimate-form` 引入。更多設定、事件和方法請見 [README](README.md)。
+`FieldConfig.layout.colSpan` 可設定固定欄數，或 `{ mobile, tablet, desktop }` 的 responsive 欄數。`UltimateForm` 支援 `ControlValueAccessor`，`arrays` 支援 Angular `FormArray<FormGroup>` 的重複 item。`FormBreakpoint`、`ResponsiveColSpan`、`FieldLayout`、`FormSection`、`FormArrayConfig`、`ValidateOn`、`FieldConfig`、`Validator`、`MultiFieldValidator` 與驗證器皆從 `ultimate-form` 引入。更多設定、事件和方法請見 [README](README.md)。
 
 ## 輸出值範例
 

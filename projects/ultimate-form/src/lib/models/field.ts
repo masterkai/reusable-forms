@@ -8,7 +8,9 @@ export function isCross(rule: Validator): rule is MultiFieldValidator {
 }
 export function normalize(f: Field, value: FormValue | null | undefined): FormValue {
   if (f.type !== 'checkbox') return typeof value === 'string' ? value : '';
-  const selected = new Set(Array.isArray(value) ? value : []);
+  const selected = new Set(
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [],
+  );
   const ordered = f.options.filter((o) => selected.delete(o.value)).map((o) => o.value);
   return [...ordered, ...selected];
 }
@@ -70,7 +72,8 @@ export class Field {
   }
   get selection() {
     const v = this.control.value;
-    return Array.isArray(v) ? v : [v];
+    if (Array.isArray(v)) return v.filter((item): item is string => typeof item === 'string');
+    return typeof v === 'string' ? [v] : [];
   }
 }
 

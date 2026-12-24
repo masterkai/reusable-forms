@@ -1,5 +1,7 @@
-export type FormValue = string | string[];
-export type FormValues = Record<string, FormValue>;
+export type FormValue = string | string[] | FormValues | FormValues[];
+export interface FormValues {
+  [key: string]: FormValue;
+}
 export type InputValues = Record<string, FormValue | null>;
 export type FieldErrors = Record<string, string[]>;
 export interface FieldOption {
@@ -51,6 +53,17 @@ export interface FormSection {
   title?: string;
   description?: string;
   fields: (FieldConfig | string)[];
+}
+
+export interface FormArrayConfig {
+  name: string;
+  displayName?: string;
+  itemFields: (FieldConfig | string)[];
+  initialItems?: InputValues[];
+  minItems?: number;
+  maxItems?: number;
+  addLabel?: string;
+  removeLabel?: string;
 }
 
 export interface Validator {

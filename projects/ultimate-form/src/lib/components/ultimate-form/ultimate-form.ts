@@ -1,5 +1,6 @@
 import {
   Component,
+  forwardRef,
   input,
   output,
   OnChanges,
@@ -8,6 +9,7 @@ import {
   inject,
   SimpleChanges,
 } from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
 import { CheckboxField } from '../checkbox-field/checkbox-field';
@@ -29,13 +31,16 @@ import {
   ValidateOn,
   FormBreakpoint,
   FormSection,
+  FormArrayConfig,
 } from '../../models/types';
 import { NgTemplateOutlet } from '@angular/common';
+import { FormArrayField } from '../form-array-field/form-array-field';
 
 @Component({
   selector: 'app-ultimate-form',
   imports: [
     NgTemplateOutlet,
+    FormArrayField,
     MatButtonModule,
     TextField,
     SelectField,
@@ -46,10 +51,18 @@ import { NgTemplateOutlet } from '@angular/common';
   ],
   templateUrl: './ultimate-form.html',
   styleUrl: './ultimate-form.css',
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => UltimateForm),
+      multi: true,
+    },
+  ],
 })
-export class UltimateForm implements OnChanges, OnDestroy {
+export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor {
   fields = input<(FieldConfig | string)[]>([]);
   sections = input<FormSection[]>([]);
+  arrays = input<FormArrayConfig[]>([]);
   isButtonVisible = input.required<boolean>();
   isDisplayNameVisible = input.required<boolean>();
   validateOn = input.required<ValidateOn>();
@@ -62,6 +75,8 @@ export class UltimateForm implements OnChanges, OnDestroy {
   submit = output<FormValues>();
   protected rows: Field[] = [];
   protected layoutSections: FormSection[] = [];
+  protected arrayValues: Record<string, FormValues[]> = {};
+  protected arrayValidity: Record<string, boolean> = {};
   protected attempted = false;
   protected valid = true;
   submitLabel = input('Submit');
@@ -80,14 +95,42 @@ export class UltimateForm implements OnChanges, OnDestroy {
   protected summary: string[] = [];
   private writing = false;
   private cross: MultiFieldValidator[] = [];
+  private cvaDisabled = false;
+  private cvaOnChange: (value: FormValues) => void = () => {};
+  private cvaOnTouched: () => void = () => {};
 
   protected get blocked() {
-    return this.readonly() || this.disabled() || this.submitting();
+    return this.cvaDisabled || this.readonly() || this.disabled() || this.submitting();
+  }
+  writeValue(value: InputValues | null): void {
+    if (value) {
+      this.setValues(value);
+      for (const array of this.arrays()) {
+        const next = value[array.name];
+        if (Array.isArray(next) && next.every((item) => item && typeof item === 'object'))
+          this.arrayValues[array.name] = structuredClone(next as FormValues[]);
+      }
+    }
+  }
+  registerOnChange(fn: (value: FormValues) => void): void {
+    this.cvaOnChange = fn;
+  }
+  registerOnTouched(fn: () => void): void {
+    this.cvaOnTouched = fn;
+  }
+  setDisabledState(isDisabled: boolean): void {
+    this.cvaDisabled = isDisabled;
+    for (const f of this.rows) {
+      if (isDisabled) f.control.disable({ emitEvent: false });
+      else if (!f.config.disabled && f.visible) f.control.enable({ emitEvent: false });
+    }
+    this.refresh();
   }
   ngOnDestroy() {
     this.rows.forEach((f) => f.subscription.unsubscribe());
   }
   protected blur(f: Field) {
+    this.cvaOnTouched();
     if (f.editable) {
       f.control.markAsTouched();
       this.refresh();
@@ -107,9 +150,44 @@ export class UltimateForm implements OnChanges, OnDestroy {
     if (changes['initialValues']) this.lastInitial = structuredClone(initial);
     if (load) this.baseline = structuredClone(initial);
     if (changes['fields'] || changes['sections']) this.reconcile(load);
+    if (changes['arrays'] || load) this.reconcileArrays();
     this.collectRules();
     if (load) this.reset();
     else this.refresh();
+  }
+  private reconcileArrays() {
+    const names = new Set(this.arrays().map((array) => array.name));
+    for (const array of this.arrays()) {
+      if (!Object.hasOwn(this.arrayValues, array.name)) this.arrayValues[array.name] = this.arrayInitial(array);
+      if (!Object.hasOwn(this.arrayValidity, array.name)) this.arrayValidity[array.name] = true;
+    }
+    for (const name of Object.keys(this.arrayValues)) if (!names.has(name)) delete this.arrayValues[name];
+    for (const name of Object.keys(this.arrayValidity)) if (!names.has(name)) delete this.arrayValidity[name];
+  }
+  private arrayInitial(array: FormArrayConfig) {
+    const value = this.initialValues()[array.name];
+    return Array.isArray(value) && value.every((item) => item && typeof item === 'object')
+      ? value.map((item) =>
+          Object.fromEntries(Object.entries(item).map(([key, next]) => [key, next ?? ''])) as FormValues,
+        )
+      : (array.initialItems ?? []).map((item) =>
+          Object.fromEntries(Object.entries(item).map(([key, next]) => [key, next ?? ''])) as FormValues,
+        );
+  }
+  protected arrayValue(array: FormArrayConfig) {
+    return this.arrayValues[array.name] ?? this.arrayInitial(array);
+  }
+  protected arrayChanged(name: string, value: FormValues[]) {
+    this.arrayValues[name] = structuredClone(value);
+    this.setDirty(true);
+    this.refresh();
+    const values = this.getValues();
+    this.valueChange.emit(values);
+    this.cvaOnChange(values);
+  }
+  protected arrayValidityChanged(name: string, valid: boolean) {
+    this.arrayValidity[name] = valid;
+    this.refresh();
   }
   private reconcile(load: boolean) {
     const old = new Map(this.rows.map((f) => [f.name, f]));
@@ -179,7 +257,9 @@ export class UltimateForm implements OnChanges, OnDestroy {
           delete this.server[name];
           this.setDirty(true);
           this.refresh();
-          this.valueChange.emit(this.getValues());
+          const values = this.getValues();
+          this.valueChange.emit(values);
+          this.cvaOnChange(values);
         });
       return f;
     });
@@ -226,10 +306,10 @@ export class UltimateForm implements OnChanges, OnDestroy {
     return Object.fromEntries(rows.map((f) => [f.name, structuredClone(f.control.value)]));
   }
   getValues() {
-    return this.snapshot(this.rows);
+    return { ...this.snapshot(this.rows), ...structuredClone(this.arrayValues) };
   }
   getSubmitValues() {
-    return this.snapshot(this.rows.filter((f) => f.active));
+    return { ...this.snapshot(this.rows.filter((f) => f.active)), ...structuredClone(this.arrayValues) };
   }
   private write(f: Field, value: FormValue | null | undefined) {
     const next = normalize(f, value);
@@ -255,7 +335,11 @@ export class UltimateForm implements OnChanges, OnDestroy {
         changed = this.write(f, values[f.name]) || changed;
     }
     this.refresh();
-    if (changed && emit) this.valueChange.emit(this.getValues());
+    if (changed && emit) {
+      const values = this.getValues();
+      this.valueChange.emit(values);
+      this.cvaOnChange(values);
+    }
   }
   setValues(values: InputValues, options?: { emitEvent?: boolean }) {
     this.apply(values, false, options?.emitEvent);
@@ -319,7 +403,7 @@ export class UltimateForm implements OnChanges, OnDestroy {
       f.visible = c.visibleWhen?.(values) ?? true;
       f.locked = this.readonly() || !!c.readonly;
       f.required = !!c.required || !!c.requiredWhen?.(values);
-      const disabled = this.disabled() || !!c.disabled || !f.visible;
+        const disabled = this.cvaDisabled || this.disabled() || !!c.disabled || !f.visible;
       if (disabled !== f.control.disabled) {
         if (disabled) f.control.disable({ emitEvent: false });
         else f.control.enable({ emitEvent: false });
@@ -342,7 +426,7 @@ export class UltimateForm implements OnChanges, OnDestroy {
       if (!byName.get(name)?.editable)
         this.summary.push(...messages.map((m) => (name ? name + ' · ' + m : m)));
     }
-    this.valid = !this.summary.length;
+    this.valid = !this.summary.length && Object.values(this.arrayValidity).every(Boolean);
     for (const f of this.rows) {
       const errors = local.get(f)!;
       const server = f.editable && Object.hasOwn(this.server, f.name) ? this.server[f.name] : [];

@@ -44,13 +44,15 @@ export class ProfileExample {
 
 `sections` 將欄位分成具標題與描述的區段。欄位使用 12 欄 CSS Grid，`layout.colSpan` 可用固定數字或 `{ mobile, tablet, desktop }` 設定 responsive 跨欄數。舊的 `fields` / `flexDirection` API 仍可使用。
 
+UltimateForm 同時實作 `ControlValueAccessor`，可直接搭配 `formControlName`。`arrays` input 使用 `FormArrayConfig[]` 建立可新增/移除的重複 item，每個 item 使用 Angular `FormArray<FormGroup>`，提交值形狀為 `FormValues[]`。
+
 Radio 與 checkbox 的 `choiceLayout.variant` 支援 `default`、`card`、`chip` 三種樣式。`card` 和 `chip` 仍使用原生 input，並支援 `columns`、`gap`、`description` 和 `caption`。
 
 ## 公開型別
 
 ```ts
-export type FormValue = string | string[];
-export type FormValues = Record<string, FormValue>;
+export type FormValue = string | string[] | FormValues | FormValues[];
+export interface FormValues { [key: string]: FormValue; }
 export type InputValues = Record<string, FormValue | null>;
 export type FieldErrors = Record<string, string[]>;
 export interface FieldOption {
@@ -96,6 +98,16 @@ export interface FormSection {
   title?: string;
   description?: string;
   fields: (FieldConfig | string)[];
+}
+export interface FormArrayConfig {
+  name: string;
+  displayName?: string;
+  itemFields: (FieldConfig | string)[];
+  initialItems?: InputValues[];
+  minItems?: number;
+  maxItems?: number;
+  addLabel?: string;
+  removeLabel?: string;
 }
 
 export interface Validator {

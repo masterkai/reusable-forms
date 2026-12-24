@@ -404,6 +404,31 @@ describe('UltimateForm', () => {
     expect(form.getValues()['topics']).toEqual(['Design']);
     expect(checkbox.checked).toBeTrue();
   });
+  it('supports ControlValueAccessor values and repeatable FormArray items', () => {
+    setup(['name'], {
+      arrays: [
+        {
+          name: 'attendees',
+          displayName: '參加者',
+          minItems: 1,
+          itemFields: [{ name: 'fullName', required: true }],
+        },
+      ],
+    });
+    const cvaChange = jasmine.createSpy('cvaChange');
+    form.registerOnChange(cvaChange);
+    form.writeValue({ name: 'Ada', attendees: [{ fullName: 'Grace' }] });
+    fixture.detectChanges();
+    expect(form.getValues()).toEqual({ name: 'Ada', attendees: [{ fullName: 'Grace' }] });
+    expect(root.querySelectorAll('.array-item').length).toBe(1);
+    root.querySelector<HTMLButtonElement>('.form-array button:last-child')!.click();
+    fixture.detectChanges();
+    expect(form.getValues()['attendees']).toEqual([
+      { fullName: 'Grace' },
+      { fullName: '' },
+    ]);
+    expect(cvaChange).toHaveBeenCalled();
+  });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {
       const long = '欄位有誤，請確認輸入內容。'.repeat(30);

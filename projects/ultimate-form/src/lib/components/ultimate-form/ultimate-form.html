@@ -108,6 +108,15 @@
         }
       </div>
   </ng-template>
+  @for (array of arrays(); track array.name) {
+    <uf-form-array-field
+      [config]="array"
+      [initialItems]="arrayValue(array)"
+      [disabled]="blocked"
+      (valueChange)="arrayChanged(array.name, $event)"
+      (validityChange)="arrayValidityChanged(array.name, $event)"
+    />
+  }
   @if (isButtonVisible()) {
     <button mat-flat-button type="submit" [disabled]="blocked">{{ submitLabel() }}</button>
   }

@@ -1,0 +1,53 @@
+<section class="form-array" [attr.aria-label]="config().displayName ?? config().name">
+  @for (item of items; track $index) {
+    <div class="array-item">
+      <div class="array-item-header">
+        <strong>{{ itemLabel($index) }}</strong>
+        @if (items.length > minItems) {
+          <button
+            mat-button
+            type="button"
+            [disabled]="!canEdit"
+            (click)="removeItem($index)"
+          >
+            {{ config().removeLabel ?? '移除' }}
+          </button>
+        }
+      </div>
+      <div class="array-grid">
+        @for (f of item.fields; track f.id) {
+          @if (f.visible) {
+            <div class="array-field">
+              @switch (f.type) {
+                @case ('select') {
+                  <uf-select-field [f]="f" />
+                }
+                @case ('radio') {
+                  <uf-radio-field [f]="f" />
+                }
+                @case ('checkbox') {
+                  <uf-checkbox-field [f]="f" />
+                }
+                @case ('date') {
+                  <uf-date-field [f]="f" />
+                }
+                @case ('time') {
+                  <uf-time-field [f]="f" />
+                }
+                @default {
+                  <uf-text-field [f]="f" />
+                }
+              }
+              @for (msg of f.errors; track msg) {
+                <small class="error">{{ msg }}</small>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+  <button mat-stroked-button type="button" [disabled]="!canEdit || atMax" (click)="addItem()">
+    {{ config().addLabel ?? '新增項目' }}
+  </button>
+</section>
