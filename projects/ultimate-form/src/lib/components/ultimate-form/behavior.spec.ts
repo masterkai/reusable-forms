@@ -1,5 +1,7 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
@@ -15,6 +17,29 @@ import {
   checkboxNotEmptyValidator,
   fieldsMatchValidator,
 } from '../../../public-api';
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="profile"
+        [fields]="fields"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class CvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly fields: FieldConfig[] = [{ name: 'name', required: true }];
+  readonly form = new FormGroup({
+    profile: new FormControl<FormValues>({ name: '' }, { nonNullable: true }),
+  });
+}
 
 describe('UltimateForm', () => {
   let fixture: ComponentFixture<UltimateForm>, form: UltimateForm, root: HTMLElement;
@@ -461,6 +486,31 @@ describe('UltimateForm', () => {
     expect(array.atMax).toBeTrue();
     expect(add().disabled).toBeTrue();
     expect(remove()?.disabled).toBeFalse();
+  });
+  it('syncs UltimateForm validity, errors, dirty and touched through formControlName', () => {
+    const hostFixture = TestBed.createComponent(CvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.profile;
+    expect(control.invalid).toBeTrue();
+    expect(control.errors?.['ultimateForm']).toBeTruthy();
+    expect(control.errors?.['ultimateForm'].fields.name).toContain('此欄位為必填');
+    expect(control.dirty).toBeFalse();
+    expect(control.touched).toBeFalse();
+
+    const hostRoot = hostFixture.nativeElement as HTMLElement;
+    const input = hostRoot.querySelector<HTMLInputElement>('input')!;
+    input.value = 'Ada';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+    expect(control.dirty).toBeTrue();
+
+    input.focus();
+    input.blur();
+    hostFixture.detectChanges();
+    expect(control.touched).toBeTrue();
   });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {

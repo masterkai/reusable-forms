@@ -9,7 +9,14 @@ import {
   inject,
   SimpleChanges,
 } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import {
+  AbstractControl,
+  ControlValueAccessor,
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  ValidationErrors,
+  Validator as AngularFormValidator,
+} from '@angular/forms';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
 import { CheckboxField } from '../checkbox-field/checkbox-field';
@@ -57,9 +64,14 @@ import { FormArrayField } from '../form-array-field/form-array-field';
       useExisting: forwardRef(() => UltimateForm),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useExisting: forwardRef(() => UltimateForm),
+      multi: true,
+    },
   ],
 })
-export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor {
+export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor, AngularFormValidator {
   fields = input<(FieldConfig | string)[]>([]);
   sections = input<FormSection[]>([]);
   arrays = input<FormArrayConfig[]>([]);
@@ -99,6 +111,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private cvaValue?: InputValues;
   private cvaOnChange: (value: FormValues) => void = () => {};
   private cvaOnTouched: () => void = () => {};
+  private validatorChange: () => void = () => {};
 
   protected get blocked() {
     return this.cvaDisabled || this.readonly() || this.disabled() || this.submitting();
@@ -120,6 +133,31 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   registerOnTouched(fn: () => void): void {
     this.cvaOnTouched = fn;
   }
+  private validationErrors(): ValidationErrors | null {
+    if (this.valid) return null;
+    return {
+      ultimateForm: {
+        fields: Object.fromEntries(
+          this.rows
+            .map((field) => [
+              field,
+              field.errors.length || !field.editable
+                ? field.errors
+                : validateField(field, this.globalValidators() ?? []),
+            ] as const)
+            .filter(([, errors]) => errors.length)
+            .map(([field, errors]) => [field.name, errors]),
+        ),
+        arrays: this.arrays()
+          .filter((array) => !this.arrayValidity[array.name])
+          .map((array) => array.name),
+        summary: this.summary,
+      },
+    };
+  }
+  registerOnValidatorChange(fn: () => void): void {
+    this.validatorChange = fn;
+  }
   setDisabledState(isDisabled: boolean): void {
     this.cvaDisabled = isDisabled;
     for (const f of this.rows) {
@@ -137,6 +175,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       f.control.markAsTouched();
       this.refresh();
     }
+  }
+  protected touch() {
+    this.cvaOnTouched();
   }
   protected send(e: Event) {
     e.preventDefault();
@@ -368,7 +409,10 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     for (const f of this.rows) if (f.editable) f.control.markAsTouched();
     this.refresh();
   }
-  validate() {
+  validate(): boolean;
+  validate(control: AbstractControl): ValidationErrors | null;
+  validate(control?: AbstractControl): boolean | ValidationErrors | null {
+    if (control) return this.validationErrors();
     this.attempted = true;
     this.touchAll();
     return this.valid;
@@ -441,6 +485,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     if (this.valid !== this.lastValid) {
       this.lastValid = this.valid;
       this.validityChange.emit(this.valid);
+      this.validatorChange();
     }
     const fieldShell = active?.closest<HTMLElement>('.field-shell');
     if (

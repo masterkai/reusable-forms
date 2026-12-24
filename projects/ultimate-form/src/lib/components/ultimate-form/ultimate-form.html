@@ -2,6 +2,7 @@
   novalidate
   tabindex="-1"
   (submit)="send($event)"
+  (focusout)="touch()"
   [style.flexDirection]="flexDirection()"
   [style.width]="containerWidth()"
   [style.gap]="gapBetweenFields()"
