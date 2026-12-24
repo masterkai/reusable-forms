@@ -1,8 +1,48 @@
-@for (o of f.options; track o.value) {
-  <mat-checkbox
-    [disabled]="f.control.disabled || !!o.disabled"
-    [checked]="f.selection.includes(o.value)"
-    (change)="toggle(f, o.value, $event.checked)"
-    >{{ o.label }}</mat-checkbox
+@if (!f.config.choiceLayout?.variant || f.config.choiceLayout?.variant === 'default') {
+  @for (o of f.options; track o.value) {
+    <mat-checkbox
+      [disabled]="f.control.disabled || !!o.disabled"
+      [checked]="f.selection.includes(o.value)"
+      (change)="toggle(f, o.value, $event.checked)"
+      >{{ o.label }}</mat-checkbox
+    >
+  }
+} @else {
+  <div
+    class="choice-list"
+    [class.choice-card-list]="f.config.choiceLayout?.variant === 'card'"
+    [class.choice-chip-list]="f.config.choiceLayout?.variant === 'chip'"
+    [style.--choice-columns-mobile]="columns('mobile')"
+    [style.--choice-columns-tablet]="columns('tablet')"
+    [style.--choice-columns-desktop]="columns('desktop')"
+    [style.--choice-gap]="f.config.choiceLayout?.gap ?? '12px'"
+    role="group"
+    [attr.aria-label]="f.label"
   >
+    @for (o of f.options; track o.value) {
+      <label
+        class="choice-option"
+        [class.is-selected]="f.selection.includes(o.value)"
+        [class.is-disabled]="f.control.disabled || !!o.disabled"
+      >
+        <input
+          type="checkbox"
+          [value]="o.value"
+          [checked]="f.selection.includes(o.value)"
+          [disabled]="f.control.disabled || !!o.disabled"
+          (change)="toggle(f, o.value, $any($event).target.checked)"
+        />
+        <span class="choice-copy">
+          <strong>{{ o.label }}</strong>
+          @if (o.description) {
+            <small>{{ o.description }}</small>
+          }
+          @if (o.caption) {
+            <small class="choice-caption">{{ o.caption }}</small>
+          }
+        </span>
+        <span class="choice-indicator" aria-hidden="true"></span>
+      </label>
+    }
+  </div>
 }

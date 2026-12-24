@@ -1,29 +1,74 @@
-<header>
-  <strong>UltimateForm</strong>
+<header class="site-header">
+  <strong>形外製作所 <small>OUTFORM STUDIO</small></strong>
   <nav>
-    <button mat-button [attr.aria-pressed]="!activity" (click)="activity = false">獨立表單</button
-    ><button mat-button [attr.aria-pressed]="activity" (click)="activity = true; submitted = false">
-      活動編輯
-    </button>
+    <span>2027 春季課程</span>
+    <button mat-button [attr.aria-pressed]="!activity && !workshop" (click)="activity = false; workshop = false">獨立表單</button>
+    <button mat-button [attr.aria-pressed]="workshop" (click)="activity = false; workshop = true">設計工作坊</button>
+    <button mat-button [attr.aria-pressed]="activity" (click)="activity = true; submitted = false">活動編輯</button>
   </nav>
 </header>
-<main>
+<main [class.workshop-main]="workshop">
   @if (activity) {
     <h1>活動編輯</h1>
     @defer (on immediate) {
       <app-activity-editor />
     }
+  } @else if (workshop) {
+    <div class="workshop-hero">
+      <span class="eyebrow">WORKSHOP / 01</span>
+      <h1>從靈感到版面</h1>
+      <p>用一個下午，把零散的靈感變成有節奏的版面。選好場次，就能開始報名。</p>
+    </div>
+    <div class="workshop-layout">
+      <div class="workshop-form-card">
+        @defer (on immediate) {
+          <app-ultimate-form
+            (submit)="submitted = true"
+            (valueChange)="submitted = false"
+            [sections]="workshopSections"
+            [globalValidators]="workshopGlobalValidators"
+            [isButtonVisible]="true"
+            [isDisplayNameVisible]="true"
+            [multiFieldValidators]="workshopMultiFieldValidators"
+            [submitLabel]="'送出報名'"
+            [validateOn]="validateOn.Change"
+          />
+          @if (submitted) {
+            <p class="success-message" role="status">報名資料已送出</p>
+          }
+        }
+      </div>
+      <aside class="workshop-aside">
+        <div class="workshop-art" aria-hidden="true">
+          <span>OUTFORM FIELD NOTES</span>
+          <strong>FIG. 01</strong>
+          <div class="orbit">◎</div>
+          <small>FORM STUDY　　　　　　　　 SPRING 2027</small>
+        </div>
+        <div class="summary-card">
+          <h2>報名摘要</h2>
+          <p>▣　2027/04/17（六）13:30–16:30</p>
+          <p>⌖　形外製作所・台北教室</p>
+          <hr />
+          <span>單人費用</span><strong>NT$ 1,280</strong>
+        </div>
+        <div class="preparation-card">
+          <strong>▤　課前準備</strong>
+          <p>請帶一台筆電，以及一份想重新編排的素材，例如海報草稿或簡報頁面。</p>
+        </div>
+      </aside>
+    </div>
   } @else {
     <h1>獨立表單</h1>
     @defer (on immediate) {
       <app-ultimate-form
         (submit)="submitted = true"
         (valueChange)="submitted = false"
-        [sections]="formSections"
-        [globalValidators]="globalValidators"
+        [sections]="genericSections"
+        [globalValidators]="genericGlobalValidators"
         [isButtonVisible]="true"
         [isDisplayNameVisible]="true"
-        [multiFieldValidators]="multiFieldValidators"
+        [multiFieldValidators]="genericMultiFieldValidators"
         [validateOn]="validateOn.Change"
       />
       @if (submitted) {

@@ -1,11 +1,52 @@
-<mat-radio-group
-  [attr.aria-required]="f.required"
-  [name]="f.id"
-  [formControl]="f.control"
-  [attr.aria-label]="f.label"
-  [attr.aria-describedby]="f.id + '-note'"
->
-  @for (o of f.options; track o.value) {
-    <mat-radio-button [value]="o.value" [disabled]="!!o.disabled">{{ o.label }}</mat-radio-button>
-  }
-</mat-radio-group>
+@if (!f.config.choiceLayout?.variant || f.config.choiceLayout?.variant === 'default') {
+  <mat-radio-group
+    [attr.aria-required]="f.required"
+    [name]="f.id"
+    [formControl]="f.control"
+    [attr.aria-label]="f.label"
+    [attr.aria-describedby]="f.id + '-note'"
+  >
+    @for (o of f.options; track o.value) {
+      <mat-radio-button [value]="o.value" [disabled]="!!o.disabled">{{ o.label }}</mat-radio-button>
+    }
+  </mat-radio-group>
+} @else {
+  <div
+    class="choice-list"
+    [class.choice-card-list]="f.config.choiceLayout?.variant === 'card'"
+    [class.choice-chip-list]="f.config.choiceLayout?.variant === 'chip'"
+    [style.--choice-columns-mobile]="columns('mobile')"
+    [style.--choice-columns-tablet]="columns('tablet')"
+    [style.--choice-columns-desktop]="columns('desktop')"
+    [style.--choice-gap]="f.config.choiceLayout?.gap ?? '12px'"
+    role="radiogroup"
+    [attr.aria-label]="f.label"
+  >
+    @for (o of f.options; track o.value) {
+      <label
+        class="choice-option"
+        [class.is-selected]="f.control.value === o.value"
+        [class.is-disabled]="f.control.disabled || !!o.disabled"
+      >
+        <input
+          type="radio"
+          [name]="f.id"
+          [value]="o.value"
+          [checked]="f.control.value === o.value"
+          [disabled]="f.control.disabled || !!o.disabled"
+          (change)="select(o.value)"
+        />
+        <span class="choice-copy">
+          <strong>{{ o.label }}</strong>
+          @if (o.description) {
+            <small>{{ o.description }}</small>
+          }
+          @if (o.caption) {
+            <small class="choice-caption">{{ o.caption }}</small>
+          }
+        </span>
+        <span class="choice-indicator" aria-hidden="true"></span>
+      </label>
+    }
+  </div>
+}

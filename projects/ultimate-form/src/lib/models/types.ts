@@ -6,10 +6,22 @@ export interface FieldOption {
   label: string;
   value: string;
   disabled?: boolean;
+  description?: string;
+  caption?: string;
+  icon?: string;
 }
 
 export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
 export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+
+export type ChoiceVariant = 'default' | 'card' | 'chip';
+export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
+
+export interface ChoiceLayout {
+  variant?: ChoiceVariant;
+  columns?: ChoiceColumns;
+  gap?: string;
+}
 
 export interface FieldLayout {
   colSpan?: ResponsiveColSpan;
@@ -31,6 +43,7 @@ export interface FieldConfig {
   rows?: number;
   validators?: Validator[];
   layout?: FieldLayout;
+  choiceLayout?: ChoiceLayout;
 }
 
 export interface FormSection {

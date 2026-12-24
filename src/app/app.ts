@@ -23,6 +23,7 @@ import {
   styleUrl: './app.css',
 })
 export class App {
+  validateOn = ValidateOn;
   passwordFieldConfig: FieldConfig = {
     name: 'password',
     displayName: 'Password',
@@ -35,113 +36,167 @@ export class App {
     type: 'password',
     hint: 'Must match the password entered above.',
   };
-  globalValidators: Validator[] = [isNotEmptyValidator, isTwoCharsOrMoreValidator];
-  multiFieldValidators: MultiFieldValidator[] = [
+  genericGlobalValidators: Validator[] = [isNotEmptyValidator, isTwoCharsOrMoreValidator];
+  genericMultiFieldValidators: MultiFieldValidator[] = [
     fieldsMatchValidator(this.passwordFieldConfig, this.confirmPasswordFieldConfig),
   ];
-  validateOn = ValidateOn;
-  formFields: (FieldConfig | string)[] = [
-    {
-      name: 'name',
-      validators: [],
-      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
-    },
-    {
-      name: 'myFavoriteFruit',
-      displayName: 'My Favorite Fruit',
-      type: 'radio',
-      options: ['Apple', 'Banana', 'Orange', 'Mango', 'Pineapple'],
-      validators: [],
-      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
-    },
-    {
-      name: 'myHobbies',
-      displayName: 'My Hobbies',
-      type: 'checkbox',
-      options: ['Reading', 'Traveling', 'Cooking', 'Gaming', 'Sports'],
-      validators: [],
-      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
-    },
-    {
-      name: 'country',
-      type: 'select',
-      options: ['USA', 'Canada', 'UK', 'Australia', 'Germany'],
-      validators: [isNotEmptyValidator],
-      layout: { colSpan: { mobile: 12, tablet: 8, desktop: 8 } },
-    },
-    {
-      name: 'age',
-      type: 'number',
-      validators: [createMinValueValidator(21)],
-      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
-    },
-    {
-      name: 'email',
-      validators: [isEmailValidator],
-      layout: { colSpan: 12 },
-    },
-    {
-      name: 'password',
-      displayName: 'Password',
-      type: 'password',
-      hint: 'Must be at least 8 characters long.',
-      validators: [createMinLengthValidator(8)],
-      layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
-    },
-    {
-      name: 'confirmPassword',
-      displayName: 'Confirm Password',
-      type: 'password',
-      hint: 'Must match the password entered above.',
-      validators: [createMinLengthValidator(8)],
-      layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
-    },
-    {
-      name: 'myFavoriteColor',
-      displayName: 'My Favorite Color',
-      hint: 'Just type anything you like.',
-      validators: [isNotEmptyValidator],
-      layout: { colSpan: 12 },
-    },
-  ];
-  formSections: FormSection[] = [
+  workshopGlobalValidators: Validator[] = [];
+  workshopMultiFieldValidators: MultiFieldValidator[] = [];
+  genericSections: FormSection[] = [
     {
       id: 'identity',
       title: 'Profile',
       description: 'A section can group fields without taking over form state or validation.',
-      fields: this.formFields.slice(0, 6),
+      fields: [
+        { name: 'name', layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } } },
+        {
+          name: 'myFavoriteFruit',
+          displayName: 'My Favorite Fruit',
+          type: 'radio',
+          options: ['Apple', 'Banana', 'Orange', 'Mango', 'Pineapple'],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        {
+          name: 'myHobbies',
+          displayName: 'My Hobbies',
+          type: 'checkbox',
+          options: ['Reading', 'Traveling', 'Cooking', 'Gaming', 'Sports'],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        {
+          name: 'country',
+          type: 'select',
+          options: ['USA', 'Canada', 'UK', 'Australia', 'Germany'],
+          validators: [isNotEmptyValidator],
+          layout: { colSpan: { mobile: 12, tablet: 8, desktop: 8 } },
+        },
+        {
+          name: 'age',
+          type: 'number',
+          validators: [createMinValueValidator(21)],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        { name: 'email', validators: [isEmailValidator], layout: { colSpan: 12 } },
+      ],
     },
     {
       id: 'security',
       title: 'Security',
       description: 'Responsive spans are declared next to each field.',
-      fields: this.formFields.slice(6),
+      fields: [
+        {
+          ...this.passwordFieldConfig,
+          validators: [createMinLengthValidator(8)],
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          ...this.confirmPasswordFieldConfig,
+          validators: [createMinLengthValidator(8)],
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          name: 'myFavoriteColor',
+          displayName: 'My Favorite Color',
+          hint: 'Just type anything you like.',
+          validators: [isNotEmptyValidator],
+          layout: { colSpan: 12 },
+        },
+      ],
     },
   ];
-  formFields2: (FieldConfig | string)[] = [
+  workshopSections: FormSection[] = [
     {
-      name: 'countryCode',
-      validators: [createMinLengthValidator(3)],
-      width: '70px',
+      id: 'contact',
+      title: '聯絡資料',
+      description: '錄取通知與課前提醒都會寄到你的信箱。',
+      fields: [
+        {
+          name: 'name',
+          displayName: '姓名',
+          required: true,
+          placeholder: '請輸入你的姓名',
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          name: 'phone',
+          displayName: '手機號碼',
+          required: true,
+          placeholder: '例如 0912 345 678',
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          name: 'email',
+          displayName: '電子郵件',
+          required: true,
+          placeholder: '例如 hello@example.com',
+          validators: [isEmailValidator],
+          layout: { colSpan: 12 },
+        },
+      ],
     },
     {
-      name: 'areaCode',
-      validators: [],
-      width: '60px',
+      id: 'session',
+      title: '選擇場次',
+      description: '兩個場次內容相同，請擇一參加。',
+      fields: [
+        {
+          name: 'session',
+          displayName: '場次',
+          type: 'radio',
+          required: true,
+          choiceLayout: { variant: 'card', columns: { mobile: 1, tablet: 2, desktop: 2 } },
+          options: [
+            { value: 'onsite', label: '04/17（六）', description: '13:30–16:30・台北實體' },
+            { value: 'online', label: '04/18（日）', description: '13:30–16:30・線上直播' },
+          ],
+          layout: { colSpan: 12 },
+        },
+      ],
     },
     {
-      name: 'phoneNumber',
-      validators: [createMinLengthValidator(8)],
-      width: '100%',
+      id: 'experience',
+      title: '聊聊你的設計經驗',
+      description: '讓講師知道你的程度，以及你想解決的版面問題。',
+      fields: [
+        {
+          name: 'experience',
+          displayName: '你的設計經驗',
+          type: 'radio',
+          choiceLayout: { variant: 'chip', columns: { mobile: 1, tablet: 3, desktop: 3 }, gap: '8px' },
+          options: [
+            { value: 'beginner', label: '剛開始探索' },
+            { value: 'occasionally', label: '偶爾做設計' },
+            { value: 'daily', label: '日常在做設計' },
+          ],
+          layout: { colSpan: 12 },
+        },
+        {
+          name: 'expectation',
+          displayName: '想練習什麼？',
+          type: 'textarea',
+          rows: 3,
+          placeholder: '例如：我想學會安排標題、圖片和留白，讓資訊更好讀。',
+          layout: { colSpan: 12 },
+        },
+      ],
     },
     {
-      name: 'extensionNumber',
-      validators: [createMinLengthValidator(3)],
-      width: '70px',
+      id: 'consent',
+      fields: [
+        {
+          name: 'consent',
+          type: 'checkbox',
+          required: true,
+          choiceLayout: { variant: 'default' },
+          options: [{ value: 'agree', label: '我同意將上述資料用於本次工作坊聯繫。' }],
+          layout: { colSpan: 12 },
+        },
+      ],
     },
   ];
 
   activity = false;
+  workshop = false;
 
   protected submitted = false;
 }

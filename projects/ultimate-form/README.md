@@ -44,6 +44,8 @@ export class ProfileExample {
 
 `sections` 將欄位分成具標題與描述的區段。欄位使用 12 欄 CSS Grid，`layout.colSpan` 可用固定數字或 `{ mobile, tablet, desktop }` 設定 responsive 跨欄數。舊的 `fields` / `flexDirection` API 仍可使用。
 
+Radio 與 checkbox 的 `choiceLayout.variant` 支援 `default`、`card`、`chip` 三種樣式。`card` 和 `chip` 仍使用原生 input，並支援 `columns`、`gap`、`description` 和 `caption`。
+
 ## 公開型別
 
 ```ts
@@ -55,9 +57,19 @@ export interface FieldOption {
   label: string;
   value: string;
   disabled?: boolean;
+  description?: string;
+  caption?: string;
+  icon?: string;
 }
 export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
 export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+export type ChoiceVariant = 'default' | 'card' | 'chip';
+export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
+export interface ChoiceLayout {
+  variant?: ChoiceVariant;
+  columns?: ChoiceColumns;
+  gap?: string;
+}
 export interface FieldLayout {
   colSpan?: ResponsiveColSpan;
 }
@@ -77,6 +89,7 @@ export interface FieldConfig {
   rows?: number;
   validators?: Validator[];
   layout?: FieldLayout;
+  choiceLayout?: ChoiceLayout;
 }
 export interface FormSection {
   id: string;

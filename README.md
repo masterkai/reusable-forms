@@ -103,6 +103,22 @@ sections: FormSection[] = [
 
 `sections` 與舊的 `fields` API 擇一使用。`fields` 和 `flexDirection` 仍可用於既有的平面表單；新 Grid 只負責表單內欄位排列，頁面的主欄、側欄和摘要卡片應由宿主元件用 CSS Grid 管理。
 
+### Radio / checkbox 選項樣式
+
+`radio` 與 `checkbox` 預設使用 Material 控制項，也可透過 `choiceLayout.variant` 改成 `card` 或 `chip`。選項可加上 `description`、`caption` 和 `icon`；三種樣式都保留原生鍵盤與無障礙控制。
+
+```ts
+{
+  name: 'session',
+  type: 'radio',
+  choiceLayout: { variant: 'card', columns: { mobile: 1, desktop: 2 } },
+  options: [
+    { value: 'onsite', label: '04/17（六）', description: '13:30–16:30・台北實體' },
+    { value: 'online', label: '04/18（日）', description: '13:30–16:30・線上直播' },
+  ],
+}
+```
+
 ## 公開型別
 
 ```ts
@@ -114,9 +130,19 @@ export interface FieldOption {
   label: string;
   value: string;
   disabled?: boolean;
+  description?: string;
+  caption?: string;
+  icon?: string;
 }
 export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
 export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+export type ChoiceVariant = 'default' | 'card' | 'chip';
+export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
+export interface ChoiceLayout {
+  variant?: ChoiceVariant;
+  columns?: ChoiceColumns;
+  gap?: string;
+}
 export interface FieldLayout {
   colSpan?: ResponsiveColSpan;
 }
@@ -136,6 +162,7 @@ export interface FieldConfig {
   rows?: number;
   validators?: Validator[];
   layout?: FieldLayout;
+  choiceLayout?: ChoiceLayout;
 }
 export interface FormSection {
   id: string;

@@ -369,6 +369,41 @@ describe('UltimateForm', () => {
     fixture.detectChanges();
     expect(document.activeElement).toBe(inputs[1]);
   });
+  it('renders card and chip choice variants with accessible native controls', () => {
+    setup([], {
+      sections: [
+        {
+          id: 'choices',
+          fields: [
+            {
+              name: 'session',
+              type: 'radio',
+              choiceLayout: { variant: 'card', columns: { mobile: 1, desktop: 2 } },
+              options: [{ value: 'a', label: 'A', description: 'First option' }],
+            },
+            {
+              name: 'topics',
+              type: 'checkbox',
+              choiceLayout: { variant: 'chip' },
+              options: ['Design'],
+            },
+          ],
+        },
+      ],
+    });
+    expect(root.querySelector('.choice-card-list')).not.toBeNull();
+    expect(root.querySelector('.choice-chip-list')).not.toBeNull();
+    const radio = root.querySelector<HTMLInputElement>('.choice-card-list input[type="radio"]')!;
+    radio.click();
+    fixture.detectChanges();
+    expect(form.getValues()['session']).toBe('a');
+    expect(radio.checked).toBeTrue();
+    const checkbox = root.querySelector<HTMLInputElement>('.choice-chip-list input[type="checkbox"]')!;
+    checkbox.click();
+    fixture.detectChanges();
+    expect(form.getValues()['topics']).toEqual(['Design']);
+    expect(checkbox.checked).toBeTrue();
+  });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {
       const long = '欄位有誤，請確認輸入內容。'.repeat(30);
