@@ -19,8 +19,7 @@
       <app-ultimate-form
         (submit)="submitted = true"
         (valueChange)="submitted = false"
-        [fields]="formFields"
-        [flexDirection]="'column'"
+        [sections]="formSections"
         [globalValidators]="globalValidators"
         [isButtonVisible]="true"
         [isDisplayNameVisible]="true"

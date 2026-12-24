@@ -40,6 +40,10 @@ export class ProfileExample {
 
 若改用外部按鈕，將上例的 `[isButtonVisible]` 改為 `false`，在元件外放置 `<button type="button" mat-flat-button (click)="form.submitForm()">儲存</button>`，並將 `MatButtonModule` 從 `@angular/material/button` 加到宿主 imports。勿巢狀 form。內建按鈕隱藏時 Enter 不會自動送出。Stepper 的下一步只呼叫 `validate()`，失敗呼叫 `focusFirstInvalid()`，成功才前進。跨實例規則由宿主驗證。
 
+### Sections 與 responsive Grid
+
+`sections` 將欄位分成具標題與描述的區段。欄位使用 12 欄 CSS Grid，`layout.colSpan` 可用固定數字或 `{ mobile, tablet, desktop }` 設定 responsive 跨欄數。舊的 `fields` / `flexDirection` API 仍可使用。
+
 ## 公開型別
 
 ```ts
@@ -51,6 +55,11 @@ export interface FieldOption {
   label: string;
   value: string;
   disabled?: boolean;
+}
+export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
+export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+export interface FieldLayout {
+  colSpan?: ResponsiveColSpan;
 }
 export interface FieldConfig {
   name: string;
@@ -67,6 +76,13 @@ export interface FieldConfig {
   placeholder?: string;
   rows?: number;
   validators?: Validator[];
+  layout?: FieldLayout;
+}
+export interface FormSection {
+  id: string;
+  title?: string;
+  description?: string;
+  fields: (FieldConfig | string)[];
 }
 
 export interface Validator {
@@ -100,7 +116,7 @@ export enum ValidateOn {
 
 | 輸入 | 行為 |
 | --- | --- |
-| fields、isButtonVisible、isDisplayNameVisible、validateOn | 四項必填。隱藏標籤仍提供可讀名稱 |
+| fields 或 sections、isButtonVisible、isDisplayNameVisible、validateOn | `fields` 與 `sections` 擇一；隱藏標籤仍提供可讀名稱 |
 | flexDirection、containerWidth、gapBetweenFields | 預設 column、100%、16px。row 可換行 |
 | initialValues、submitLabel | 預設 {}、Submit。null 轉為空值 |
 | globalValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |

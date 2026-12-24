@@ -27,11 +27,15 @@ import {
   Validator,
   MultiFieldValidator,
   ValidateOn,
+  FormBreakpoint,
+  FormSection,
 } from '../../models/types';
+import { NgTemplateOutlet } from '@angular/common';
 
 @Component({
   selector: 'app-ultimate-form',
   imports: [
+    NgTemplateOutlet,
     MatButtonModule,
     TextField,
     SelectField,
@@ -44,7 +48,8 @@ import {
   styleUrl: './ultimate-form.css',
 })
 export class UltimateForm implements OnChanges, OnDestroy {
-  fields = input.required<(FieldConfig | string)[]>();
+  fields = input<(FieldConfig | string)[]>([]);
+  sections = input<FormSection[]>([]);
   isButtonVisible = input.required<boolean>();
   isDisplayNameVisible = input.required<boolean>();
   validateOn = input.required<ValidateOn>();
@@ -56,6 +61,7 @@ export class UltimateForm implements OnChanges, OnDestroy {
   valueChange = output<FormValues>();
   submit = output<FormValues>();
   protected rows: Field[] = [];
+  protected layoutSections: FormSection[] = [];
   protected attempted = false;
   protected valid = true;
   submitLabel = input('Submit');
@@ -100,7 +106,7 @@ export class UltimateForm implements OnChanges, OnDestroy {
       (!this.lastInitial || !sameRecord(initial, this.lastInitial));
     if (changes['initialValues']) this.lastInitial = structuredClone(initial);
     if (load) this.baseline = structuredClone(initial);
-    if (changes['fields']) this.reconcile(load);
+    if (changes['fields'] || changes['sections']) this.reconcile(load);
     this.collectRules();
     if (load) this.reset();
     else this.refresh();
@@ -108,7 +114,10 @@ export class UltimateForm implements OnChanges, OnDestroy {
   private reconcile(load: boolean) {
     const old = new Map(this.rows.map((f) => [f.name, f]));
     const names = new Set<string>();
-    this.rows = this.fields().map((field) => {
+    const sections = this.sections();
+    const source = sections.length ? sections.flatMap((section) => section.fields) : this.fields();
+    this.layoutSections = sections;
+    this.rows = source.map((field) => {
       const config = typeof field === 'string' ? { name: field } : field;
       const name = config.name;
       if (
@@ -179,6 +188,19 @@ export class UltimateForm implements OnChanges, OnDestroy {
       delete this.server[name];
       if (!load && !names.has(name)) delete this.baseline[name];
     }
+  }
+
+  protected sectionFields(section: FormSection) {
+    const names = new Set(
+      section.fields.map((field) => (typeof field === 'string' ? field : field.name)),
+    );
+    return this.rows.filter((field) => names.has(field.name));
+  }
+
+  protected fieldSpan(field: Field, breakpoint: FormBreakpoint) {
+    const span = field.config.layout?.colSpan;
+    const value = typeof span === 'number' ? span : span?.[breakpoint];
+    return Math.max(1, Math.min(12, value ?? 12));
   }
   private collectRules() {
     const rules = [
@@ -334,11 +356,11 @@ export class UltimateForm implements OnChanges, OnDestroy {
       this.lastValid = this.valid;
       this.validityChange.emit(this.valid);
     }
-    const section = active?.closest('section');
+    const fieldShell = active?.closest<HTMLElement>('.field-shell');
     if (
-      section &&
-      this.host.contains(section) &&
-      !this.rows.some((f) => f.visible && section.id === f.id)
+      fieldShell &&
+      this.host.contains(fieldShell) &&
+      !this.rows.some((f) => f.visible && fieldShell.id === f.id)
     ) {
       queueMicrotask(() => {
         if (!this.rows.some((f) => f.editable && this.focus(f)))

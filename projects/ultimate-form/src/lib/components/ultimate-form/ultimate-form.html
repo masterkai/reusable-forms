@@ -5,6 +5,7 @@
   [style.flexDirection]="flexDirection()"
   [style.width]="containerWidth()"
   [style.gap]="gapBetweenFields()"
+  [style.--form-gap]="gapBetweenFields()"
 >
   @if (summary.length) {
     <div class="summary error" tabindex="-1" role="alert">
@@ -13,10 +14,48 @@
       }
     </div>
   }
-  @for (f of rows; track f.id) {
-    @if (f.visible) {
-      @let c = f.config;
-      <section [id]="f.id" [style.width]="c.width" (focusout)="blur(f)">
+  @if (layoutSections.length) {
+    @for (section of layoutSections; track section.id) {
+      <section class="form-section" [attr.aria-labelledby]="section.title ? section.id + '-title' : null">
+        @if (section.title) {
+          <h2 [id]="section.id + '-title'">{{ section.title }}</h2>
+        }
+        @if (section.description) {
+          <p class="section-description">{{ section.description }}</p>
+        }
+        <div class="form-grid">
+          @for (f of sectionFields(section); track f.id) {
+            @if (f.visible) {
+              <ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: f }" />
+            }
+          }
+        </div>
+      </section>
+    }
+  } @else {
+    <div
+      class="form-grid legacy-fields"
+      [style.flexDirection]="flexDirection()"
+      [style.gap]="gapBetweenFields()"
+    >
+      @for (f of rows; track f.id) {
+        @if (f.visible) {
+          <ng-container *ngTemplateOutlet="fieldTemplate; context: { $implicit: f }" />
+        }
+      }
+    </div>
+  }
+  <ng-template #fieldTemplate let-f>
+    @let c = f.config;
+      <div
+        class="field-shell"
+        [id]="f.id"
+        [style.width]="c.width"
+        [style.--field-span-mobile]="fieldSpan(f, 'mobile')"
+        [style.--field-span-tablet]="fieldSpan(f, 'tablet')"
+        [style.--field-span-desktop]="fieldSpan(f, 'desktop')"
+        (focusout)="blur(f)"
+      >
         @if (f.locked && f.choice && !f.control.disabled) {
           <div [attr.aria-label]="f.label">
             @if (isDisplayNameVisible()) {
@@ -67,9 +106,8 @@
         @if (f.missing.length) {
           <small>選項清單未包含已載入的值：{{ f.missing.join('、') }}</small>
         }
-      </section>
-    }
-  }
+      </div>
+  </ng-template>
   @if (isButtonVisible()) {
     <button mat-flat-button type="submit" [disabled]="blocked">{{ submitLabel() }}</button>
   }

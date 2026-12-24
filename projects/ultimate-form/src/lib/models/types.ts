@@ -7,6 +7,14 @@ export interface FieldOption {
   value: string;
   disabled?: boolean;
 }
+
+export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
+export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+
+export interface FieldLayout {
+  colSpan?: ResponsiveColSpan;
+}
+
 export interface FieldConfig {
   name: string;
   displayName?: string;
@@ -22,6 +30,14 @@ export interface FieldConfig {
   placeholder?: string;
   rows?: number;
   validators?: Validator[];
+  layout?: FieldLayout;
+}
+
+export interface FormSection {
+  id: string;
+  title?: string;
+  description?: string;
+  fields: (FieldConfig | string)[];
 }
 
 export interface Validator {

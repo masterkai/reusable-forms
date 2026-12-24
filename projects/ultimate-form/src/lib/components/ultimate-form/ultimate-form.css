@@ -7,9 +7,39 @@ small {
 }
 form {
   display: flex;
+  flex-direction: column;
   max-width: 100%;
-  flex-wrap: wrap;
   overflow-wrap: anywhere;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--form-gap, 16px);
+  min-width: 0;
+}
+.legacy-fields {
+  display: flex;
+  flex-wrap: wrap;
+}
+.field-shell {
+  grid-column: span var(--field-span-desktop, 12);
+  min-width: 0;
+  max-width: 100%;
+}
+.form-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.form-section + .form-section {
+  margin-top: 24px;
+}
+.form-section h2,
+.form-section p {
+  margin: 0;
+}
+.section-description {
+  color: var(--mat-sys-on-surface-variant, #666);
 }
 fieldset {
   margin: 0;
@@ -23,8 +53,18 @@ legend {
 .error {
   color: var(--mat-sys-error, #ba1a1a);
 }
-section:focus-within {
+.field-shell:focus-within {
   outline: 2px solid var(--mat-sys-primary, #075abd);
   outline-offset: 3px;
   border-radius: 5px;
+}
+@media (max-width: 1024px) {
+  .field-shell {
+    grid-column: span var(--field-span-tablet, var(--field-span-desktop, 12));
+  }
+}
+@media (max-width: 600px) {
+  .field-shell {
+    grid-column: span var(--field-span-mobile, 12);
+  }
 }

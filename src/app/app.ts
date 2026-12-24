@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 import {
   UltimateForm,
   FieldConfig,
+  FormSection,
   MultiFieldValidator,
   ValidateOn,
   Validator,
@@ -43,6 +44,7 @@ export class App {
     {
       name: 'name',
       validators: [],
+      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
     },
     {
       name: 'myFavoriteFruit',
@@ -50,6 +52,7 @@ export class App {
       type: 'radio',
       options: ['Apple', 'Banana', 'Orange', 'Mango', 'Pineapple'],
       validators: [],
+      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
     },
     {
       name: 'myHobbies',
@@ -57,21 +60,25 @@ export class App {
       type: 'checkbox',
       options: ['Reading', 'Traveling', 'Cooking', 'Gaming', 'Sports'],
       validators: [],
+      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
     },
     {
       name: 'country',
       type: 'select',
       options: ['USA', 'Canada', 'UK', 'Australia', 'Germany'],
       validators: [isNotEmptyValidator],
+      layout: { colSpan: { mobile: 12, tablet: 8, desktop: 8 } },
     },
     {
       name: 'age',
       type: 'number',
       validators: [createMinValueValidator(21)],
+      layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
     },
     {
       name: 'email',
       validators: [isEmailValidator],
+      layout: { colSpan: 12 },
     },
     {
       name: 'password',
@@ -79,6 +86,7 @@ export class App {
       type: 'password',
       hint: 'Must be at least 8 characters long.',
       validators: [createMinLengthValidator(8)],
+      layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
     },
     {
       name: 'confirmPassword',
@@ -86,12 +94,28 @@ export class App {
       type: 'password',
       hint: 'Must match the password entered above.',
       validators: [createMinLengthValidator(8)],
+      layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
     },
     {
       name: 'myFavoriteColor',
       displayName: 'My Favorite Color',
       hint: 'Just type anything you like.',
       validators: [isNotEmptyValidator],
+      layout: { colSpan: 12 },
+    },
+  ];
+  formSections: FormSection[] = [
+    {
+      id: 'identity',
+      title: 'Profile',
+      description: 'A section can group fields without taking over form state or validation.',
+      fields: this.formFields.slice(0, 6),
+    },
+    {
+      id: 'security',
+      title: 'Security',
+      description: 'Responsive spans are declared next to each field.',
+      fields: this.formFields.slice(6),
     },
   ];
   formFields2: (FieldConfig | string)[] = [

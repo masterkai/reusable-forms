@@ -331,6 +331,44 @@ describe('UltimateForm', () => {
     form.reset();
     expect(emit.calls.allArgs()).toEqual([[false], [true], [false]]);
   });
+  it('supports sections and responsive field spans', () => {
+    setup([], {
+      sections: [
+        {
+          id: 'contact',
+          title: 'Contact',
+          description: 'Details',
+          fields: [
+            { name: 'name', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
+            { name: 'email', layout: { colSpan: 12 } },
+          ],
+        },
+      ],
+    });
+    expect(root.querySelectorAll('.form-section').length).toBe(1);
+    expect(root.textContent).toContain('Contact');
+    expect(root.textContent).toContain('Details');
+    const shells = root.querySelectorAll<HTMLElement>('.field-shell');
+    expect(shells[0].style.getPropertyValue('--field-span-mobile')).toBe('12');
+    expect(shells[0].style.getPropertyValue('--field-span-desktop')).toBe('6');
+    expect(form.getValues()).toEqual({ name: '', email: '' });
+  });
+  it('keeps focus on the edited field in sections mode', () => {
+    setup([], {
+      sections: [
+        {
+          id: 'contact',
+          fields: ['first', 'second'],
+        },
+      ],
+    });
+    const inputs = root.querySelectorAll<HTMLInputElement>('input');
+    inputs[1].focus();
+    inputs[1].value = 'A';
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(inputs[1]);
+  });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {
       const long = '欄位有誤，請確認輸入內容。'.repeat(30);
