@@ -96,6 +96,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private writing = false;
   private cross: MultiFieldValidator[] = [];
   private cvaDisabled = false;
+  private cvaValue?: InputValues;
   private cvaOnChange: (value: FormValues) => void = () => {};
   private cvaOnTouched: () => void = () => {};
 
@@ -104,6 +105,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   writeValue(value: InputValues | null): void {
     if (value) {
+      this.cvaValue = structuredClone(value);
       this.setValues(value);
       for (const array of this.arrays()) {
         const next = value[array.name];
@@ -165,7 +167,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     for (const name of Object.keys(this.arrayValidity)) if (!names.has(name)) delete this.arrayValidity[name];
   }
   private arrayInitial(array: FormArrayConfig) {
-    const value = this.initialValues()[array.name];
+    const value = this.initialValues()[array.name] ?? this.cvaValue?.[array.name];
     return Array.isArray(value) && value.every((item) => item && typeof item === 'object')
       ? value.map((item) =>
           Object.fromEntries(Object.entries(item).map(([key, next]) => [key, next ?? ''])) as FormValues,

@@ -160,6 +160,47 @@ main {
   color: #3c207c;
   font-weight: 650;
 }
+.array-demo-card {
+  max-width: 760px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e2dcef;
+  border-radius: 16px;
+}
+.array-demo-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+.array-demo-actions span {
+  color: #3c207c;
+  font-weight: 650;
+}
+.array-demo-value {
+  margin-top: 20px;
+  color: #4d4262;
+  font-size: 13px;
+}
+.array-demo-value pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 12px;
+  background: #f7f5fc;
+}
+.value-preview {
+  margin-top: 18px;
+  color: #4d4262;
+  font-size: 13px;
+}
+.value-preview pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 14px;
+  background: #f7f5fc;
+  border: 1px solid #e2dcef;
+  border-radius: 10px;
+}
 @media (max-width: 500px) {
   .site-header {
     padding: 14px 16px;

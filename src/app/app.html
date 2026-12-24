@@ -2,17 +2,49 @@
   <strong>形外製作所 <small>OUTFORM STUDIO</small></strong>
   <nav>
     <span>2027 春季課程</span>
-    <button mat-button [attr.aria-pressed]="!activity && !workshop" (click)="activity = false; workshop = false">獨立表單</button>
-    <button mat-button [attr.aria-pressed]="workshop" (click)="activity = false; workshop = true">設計工作坊</button>
-    <button mat-button [attr.aria-pressed]="activity" (click)="activity = true; submitted = false">活動編輯</button>
+    <button mat-button [attr.aria-pressed]="!activity && !workshop && !arrayDemo" (click)="showGeneric()">獨立表單</button>
+    <button mat-button [attr.aria-pressed]="workshop" (click)="showWorkshop()">設計工作坊</button>
+    <button mat-button [attr.aria-pressed]="arrayDemo" (click)="showArrayDemo()">FormArray Demo</button>
+    <button mat-button [attr.aria-pressed]="activity" (click)="showActivity()">活動編輯</button>
   </nav>
 </header>
-<main [class.workshop-main]="workshop">
+<main [class.workshop-main]="workshop || arrayDemo">
   @if (activity) {
     <h1>活動編輯</h1>
     @defer (on immediate) {
       <app-activity-editor />
     }
+  } @else if (arrayDemo) {
+    <div class="workshop-hero">
+      <span class="eyebrow">ANGULAR FORMS / ARRAY</span>
+      <h1>參加者清單</h1>
+      <p>這個示範使用外層 FormGroup 的 formControlName，並以 FormArray 管理可重複的參加者。</p>
+    </div>
+    <div class="array-demo-card">
+      <div [formGroup]="arrayDemoForm">
+        <app-ultimate-form
+          #arrayForm
+          formControlName="registration"
+          [arrays]="attendeeArrays"
+          [isButtonVisible]="false"
+          [isDisplayNameVisible]="true"
+          [validateOn]="validateOn.Change"
+          (validityChange)="arrayDemoValid = $event"
+        />
+      </div>
+      <div class="array-demo-actions">
+        <button mat-flat-button type="button" [disabled]="!arrayDemoValid" (click)="submitArrayDemo()">
+          儲存參加者
+        </button>
+        @if (arrayDemoSubmitted) {
+          <span role="status">已儲存 {{ arrayDemoForm.value.registration?.['attendees']?.length ?? 0 }} 位參加者</span>
+        }
+      </div>
+      <details class="array-demo-value">
+        <summary>查看 formControlName 的值</summary>
+        <pre>{{ arrayDemoForm.value | json }}</pre>
+      </details>
+    </div>
   } @else if (workshop) {
     <div class="workshop-hero">
       <span class="eyebrow">WORKSHOP / 01</span>
@@ -23,7 +55,7 @@
       <div class="workshop-form-card">
         @defer (on immediate) {
           <app-ultimate-form
-            (submit)="submitted = true"
+            (submit)="saveWorkshop($event)"
             (valueChange)="submitted = false"
             [sections]="workshopSections"
             [globalValidators]="workshopGlobalValidators"
@@ -35,6 +67,12 @@
           />
           @if (submitted) {
             <p class="success-message" role="status">報名資料已送出</p>
+          }
+          @if (workshopSubmittedValue) {
+            <details class="value-preview">
+              <summary>預覽提交值</summary>
+              <pre>{{ workshopSubmittedValue | json }}</pre>
+            </details>
           }
         }
       </div>
@@ -62,7 +100,7 @@
     <h1>獨立表單</h1>
     @defer (on immediate) {
       <app-ultimate-form
-        (submit)="submitted = true"
+        (submit)="saveGeneric($event)"
         (valueChange)="submitted = false"
         [sections]="genericSections"
         [globalValidators]="genericGlobalValidators"
@@ -73,6 +111,12 @@
       />
       @if (submitted) {
         <p role="status">驗證通過</p>
+      }
+      @if (genericSubmittedValue) {
+        <details class="value-preview">
+          <summary>預覽提交值</summary>
+          <pre>{{ genericSubmittedValue | json }}</pre>
+        </details>
       }
     }
   }

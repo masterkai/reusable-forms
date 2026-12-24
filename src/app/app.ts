@@ -1,10 +1,14 @@
 import { ActivityEditor } from './activity-editor';
 import { MatButtonModule } from '@angular/material/button';
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
+import { JsonPipe } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   UltimateForm,
   FieldConfig,
+  FormArrayConfig,
   FormSection,
+  FormValues,
   MultiFieldValidator,
   ValidateOn,
   Validator,
@@ -18,7 +22,7 @@ import {
 
 @Component({
   selector: 'app-root',
-  imports: [UltimateForm, MatButtonModule, ActivityEditor],
+  imports: [UltimateForm, MatButtonModule, ActivityEditor, ReactiveFormsModule, JsonPipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -194,9 +198,84 @@ export class App {
       ],
     },
   ];
+  readonly attendeeArrays: FormArrayConfig[] = [
+    {
+      name: 'attendees',
+      displayName: '參加者',
+      minItems: 1,
+      maxItems: 4,
+      addLabel: '新增參加者',
+      removeLabel: '移除參加者',
+      itemFields: [
+        { name: 'name', displayName: '姓名', required: true, placeholder: '請輸入姓名' },
+        { name: 'email', displayName: '電子郵件', required: true, placeholder: 'name@example.com' },
+      ],
+    },
+  ];
+  readonly arrayDemoForm = new FormGroup({
+    registration: new FormControl<FormValues>(
+      {
+        attendees: [
+          { name: '林小明', email: 'ming@example.com' },
+          { name: '陳小華', email: 'hua@example.com' },
+        ],
+      },
+      { nonNullable: true },
+    ),
+  });
+  arrayDemoSubmitted = false;
+  arrayDemoValid = true;
+  genericSubmittedValue?: FormValues;
+  workshopSubmittedValue?: FormValues;
+  @ViewChild('arrayForm') arrayForm?: UltimateForm;
 
   activity = false;
   workshop = false;
+  arrayDemo = false;
 
   protected submitted = false;
+
+  showGeneric() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = false;
+  }
+
+  showWorkshop() {
+    this.activity = false;
+    this.workshop = true;
+    this.arrayDemo = false;
+  }
+
+  showArrayDemo() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = true;
+    this.arrayDemoSubmitted = false;
+  }
+
+  showActivity() {
+    this.activity = true;
+    this.workshop = false;
+    this.arrayDemo = false;
+    this.submitted = false;
+  }
+
+  submitArrayDemo() {
+    if (!this.arrayForm?.validate()) {
+      this.arrayForm?.focusFirstInvalid();
+      return;
+    }
+    this.arrayDemoSubmitted = true;
+  }
+
+  saveGeneric(values: FormValues) {
+    this.submitted = true;
+    this.genericSubmittedValue = values;
+  }
+
+  saveWorkshop(values: FormValues) {
+    this.submitted = true;
+    this.workshopSubmittedValue = values;
+  }
 }
