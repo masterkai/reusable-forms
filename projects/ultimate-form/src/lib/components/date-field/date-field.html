@@ -1,0 +1,34 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  @if (showLabel) {
+    <mat-label>{{ f.label }}</mat-label>
+  }
+  <input
+    matInput
+    [formControl]="f.control"
+    [attr.aria-label]="f.label"
+    [placeholder]="f.config.placeholder ?? 'YYYY-MM-DD'"
+    [required]="f.required"
+    [readonly]="f.locked"
+    [errorStateMatcher]="f.matcher"
+  /><span matIconSuffix>
+    <!-- The calendar writes local dates, while the visible input retains invalid typed text. -->
+    <input
+      class="calendar-anchor"
+      aria-hidden="true"
+      tabindex="-1"
+      readonly
+      [matDatepicker]="picker"
+      [disabled]="!f.editable"
+      [value]="f.calendarDate"
+      (dateInput)="pick(f, $event.value)"
+    />
+    <mat-datepicker-toggle [for]="picker" [disabled]="!f.editable" />
+    <mat-datepicker #picker />
+  </span>
+  @if (f.config.hint) {
+    <mat-hint>{{ f.config.hint }}</mat-hint>
+  }
+  @for (msg of f.errors; track msg) {
+    <mat-error>{{ msg }}</mat-error>
+  }
+</mat-form-field>

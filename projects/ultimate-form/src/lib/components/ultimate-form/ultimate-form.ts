@@ -8,15 +8,16 @@ import {
   inject,
   SimpleChanges,
 } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { Field, isCross, normalize, dateString, validateField } from './field';
+import { TextField } from '../text-field/text-field';
+import { SelectField } from '../select-field/select-field';
+import { CheckboxField } from '../checkbox-field/checkbox-field';
+import { RadioField } from '../radio-field/radio-field';
+import { DateField } from '../date-field/date-field';
+import { TimeField } from '../time-field/time-field';
+import { same, sameRecord } from '../../utils/values';
+import { Field, isCross, normalize, validateField } from '../../models/field';
 import { startWith, pairwise } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatInputModule } from '@angular/material/input';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatSelectModule } from '@angular/material/select';
 import {
   FieldConfig,
   FormValue,
@@ -26,30 +27,18 @@ import {
   Validator,
   MultiFieldValidator,
   ValidateOn,
-} from '../types';
+} from '../../models/types';
 
-function same(a: unknown, b: unknown) {
-  return (
-    a === b ||
-    (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]))
-  );
-}
-function sameRecord(a: InputValues, b: InputValues) {
-  return (
-    Object.keys(a).length === Object.keys(b).length &&
-    Object.keys(a).every((k) => Object.hasOwn(b, k) && same(a[k], b[k]))
-  );
-}
 @Component({
   selector: 'app-ultimate-form',
   imports: [
-    MatDatepickerModule,
-    ReactiveFormsModule,
     MatButtonModule,
-    MatInputModule,
-    MatRadioModule,
-    MatCheckboxModule,
-    MatSelectModule,
+    TextField,
+    SelectField,
+    CheckboxField,
+    RadioField,
+    DateField,
+    TimeField,
   ],
   templateUrl: './ultimate-form.html',
   styleUrl: './ultimate-form.css',
@@ -91,20 +80,6 @@ export class UltimateForm implements OnChanges, OnDestroy {
   }
   ngOnDestroy() {
     this.rows.forEach((f) => f.subscription.unsubscribe());
-  }
-  protected pick(f: Field, date: Date | null) {
-    if (!f.editable) return;
-    f.control.markAsDirty();
-    f.control.setValue(date ? dateString(date) : '');
-  }
-  protected toggle(f: Field, code: string, on: boolean) {
-    f.control.markAsDirty();
-    f.control.setValue(
-      f.options
-        .filter((o) => (o.value === code ? on : f.selection.includes(o.value)))
-        .map((o) => o.value)
-        .concat(f.missing),
-    );
   }
   protected blur(f: Field) {
     if (f.editable) {

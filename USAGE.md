@@ -2,32 +2,25 @@
 
 這份文件說明專案內 `UltimateForm` 的欄位設定、驗證與事件，供其他 Angular 專案或 AI Agent 整合時參考。
 
-## 套件狀態與相容環境
+## 安裝與設定
 
-- 目前 repository 是 Angular application，`package.json` 設為 `"private": true`，尚未發布成可由 `npm install` 安裝的套件。
-- 元件是 Angular standalone component；目前沒有 package entry point 或公開 API barrel file。
-- 專案目前使用 Angular 21、PrimeNG 21，以及 `@primeuix/themes`、`primeicons`。
-- 整合到其他專案時，請先將此專案作為 source 引入或自行封裝發布，再依其檔案位置調整 import 路徑。
+在此工作區執行 `npm run pack:lib`，將產生的 `dist/ultimate-form-0.0.1.tgz` 複製到 Angular 21.2 宿主專案根目錄，再執行以下指令。套件尚未發布至 npm。
 
-## 元件功能
+```sh
+npm install ./ultimate-form-0.0.1.tgz @angular/material@21.2.12 @angular/cdk@21.2.12
+```
 
-`UltimateForm` 依欄位設定動態產生表單，支援文字、密碼、數字、單選、多選與下拉選單欄位。欄位值與驗證錯誤由元件管理，透過 `valueChange` 接收即時值，或透過 `submit` 接收成功提交的值。
+宿主需提供相容的 Angular core、common、forms 和 RxJS 7.8。所有公開元件、型別及驗證器都從 `ultimate-form` 引入。
 
-## 整合步驟
+- 在全域 styles.css 載入一次 `@import '@angular/material/prebuilt-themes/azure-blue.css';`。已有 Material 3 主題可沿用。元件不設定 body 或品牌主題，不需要外部字型、圖示 CDN 或動畫 provider。
+- date 欄位需要 DateAdapter。參閱 宿主的 app.config.ts，從 `@angular/material/core` 引入 `provideNativeDateAdapter` 並加入 application providers。也可提供等效的 Date adapter。
 
-### 1. 確認 PrimeNG 設定
-
-此元件使用 PrimeNG 按鈕、輸入元件、radio、checkbox、select。宿主應用需安裝相容的 PrimeNG 及主題套件，並依 PrimeNG 版本完成全域設定。此 repository 的設定範例位於 `src/app/app.config.ts`，包含 `providePrimeNG`、Aura theme 與 `provideAnimations`；圖示樣式則由 `src/styles.css` 載入 `primeicons/primeicons.css`。
-
-### 2. 在 standalone component 引入元件與型別
-
-以下路徑以元件與使用者位於同一個 Angular 專案為例；若以其他方式封裝或安裝，請改用實際匯出的路徑。
+## 在 standalone component 引入元件與型別
 
 ```ts
 import { Component } from '@angular/core';
-import { UltimateForm } from './ultimate-form/ultimate-form';
-import { FieldConfig, MultiFieldValidator, ValidateOn, Validator } from './types';
-import { isNotEmptyValidator, isEmailValidator } from './validators';
+import { UltimateForm, FieldConfig, MultiFieldValidator, ValidateOn, Validator,
+  isNotEmptyValidator, isEmailValidator } from 'ultimate-form';
 
 @Component({
   selector: 'app-example',
@@ -65,16 +58,16 @@ export class ExampleComponent {
   readonly multiFieldValidators: MultiFieldValidator[] = [];
 
   onSubmit(values: Record<string, string | string[]>): void {
-    console.log('Submitted values:', values);
+    // 在這裡處理資料，避免記錄密碼。
   }
 
   onValueChange(values: Record<string, string | string[]>): void {
-    console.log('Current values:', values);
+    // 在這裡處理資料，避免記錄密碼。
   }
 }
 ```
 
-### 3. 在 template 使用
+## 在 template 使用
 
 ```html
 <app-ultimate-form
@@ -104,8 +97,8 @@ export class ExampleComponent {
 | `displayName` | `string` | 顯示名稱；預設為 `name`。 |
 | `type` | `string` | 欄位類型；預設為 `text`。 |
 | `hint` | `string` | 欄位提示文字；預設為空字串。 |
-| `width` | `string` | 欄位寬度，主要套用於文字、密碼與數字輸入欄位。 |
-| `options` | `string[]` | radio、checkbox、select/dropdown 的選項。 |
+| `width` | `string` | 欄位寬度。 |
+| `options` | `string[] \| FieldOption[]` | radio、checkbox、select/dropdown 的選項。 |
 | `validators` | `Validator[]` | 套用於該欄位的驗證器。 |
 
 支援的 `type`：
@@ -113,6 +106,8 @@ export class ExampleComponent {
 | `type` | 輸入值 |
 | --- | --- |
 | `text`（預設） | `string` |
+| `textarea` | `string` |
+| `date`、`time` | 本地日期 YYYY-MM-DD、時間 HH:mm |
 | `password` | `string` |
 | `number` | `string`（目前輸入元件傳出的值仍是字串） |
 | `radio` | `string` |
@@ -134,7 +129,7 @@ interface Validator {
 }
 ```
 
-可使用 `src/app/validators.ts` 已提供的 helper，例如：
+可使用 `ultimate-form` 已提供的 helper，例如：
 
 ```ts
 import {
@@ -144,7 +139,7 @@ import {
   emailPattern,
   isEmailValidator,
   isNotEmptyValidator,
-} from './validators';
+} from 'ultimate-form';
 
 const validators = [
   isNotEmptyValidator,
@@ -179,7 +174,7 @@ readonly multiFieldValidators: MultiFieldValidator[] = [
 
 - `ValidateOn.Submit`：點擊內建按鈕時驗證；提交成功才發出 `submit`。
 - `ValidateOn.Change`：欄位被操作或失焦後進行驗證，值變動時更新錯誤狀態。
-- 內建按鈕會在任一欄位沒有值，或目前存在驗證錯誤時停用。這個「有值」判斷會套用所有欄位，因此即使欄位沒有 `isNotEmptyValidator`，也仍須填值才能使用內建按鈕。
+- 欄位預設選填。可用 `required` 或 `requiredWhen` 指定必填。唯讀、停用或送出中才會停用按鈕。
 
 ## 元件 Inputs 與 Outputs
 
@@ -197,7 +192,7 @@ readonly multiFieldValidators: MultiFieldValidator[] = [
 | `valueChange` | Output | — | 欄位值物件 | 欄位值更新時發出。 |
 | `submit` | Output | — | 欄位值物件 | 驗證成功提交時發出。 |
 
-`ValidateOn`、`FieldConfig`、`Validator`、`MultiFieldValidator` 可從 `src/app/types.ts` 引入。驗證 helper 則可從 `src/app/validators.ts` 引入。
+`ValidateOn`、`FieldConfig`、`Validator`、`MultiFieldValidator` 與驗證器皆從 `ultimate-form` 引入。更多設定、事件和方法請見 [README](README.md)。
 
 ## 輸出值範例
 
@@ -213,7 +208,6 @@ readonly multiFieldValidators: MultiFieldValidator[] = [
 
 ## 目前限制與整合注意事項
 
-- 此 repository 尚非已發布的 npm library；不要假設存在 `import { UltimateForm } from 'reusable-forms'` 這種套件入口。
 - `number` 欄位目前以字串形式輸出；若業務邏輯需要 number，請在接收值時自行轉換並驗證。
-- 內建按鈕文字目前固定為 `Submit`，沒有自訂按鈕文字或可選欄位設定。
+- 可用 `submitLabel` 自訂按鈕文字，預設為 `Submit`。
 - `globalValidators` 會對所有欄位執行；跨欄位驗證則應獨立放在 `multiFieldValidators`。

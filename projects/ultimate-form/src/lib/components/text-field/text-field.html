@@ -1,0 +1,35 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  @if (showLabel) {
+    <mat-label>{{ f.label }}</mat-label>
+  }
+  @if (f.type === 'textarea') {
+    <textarea
+      matInput
+      [rows]="f.config.rows ?? 3"
+      [formControl]="f.control"
+      [attr.aria-label]="f.label"
+      [placeholder]="f.config.placeholder ?? ''"
+      [required]="f.required"
+      [readonly]="f.locked"
+      [errorStateMatcher]="f.matcher"
+    ></textarea>
+  } @else {
+    <input
+      matInput
+      [type]="f.type === 'password' ? 'password' : 'text'"
+      [attr.inputmode]="f.type === 'number' ? 'decimal' : null"
+      [formControl]="f.control"
+      [attr.aria-label]="f.label"
+      [placeholder]="f.config.placeholder ?? ''"
+      [required]="f.required"
+      [readonly]="f.locked"
+      [errorStateMatcher]="f.matcher"
+    />
+  }
+  @if (f.config.hint) {
+    <mat-hint>{{ f.config.hint }}</mat-hint>
+  }
+  @for (msg of f.errors; track msg) {
+    <mat-error>{{ msg }}</mat-error>
+  }
+</mat-form-field>

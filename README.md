@@ -1,6 +1,6 @@
 # UltimateForm · Angular Material 21
 
-本專案是 private Angular application。可直接執行獨立表單和活動編輯示例，也可將共用程式碼整合至其他 Angular 21 專案。示例只用合成資料，不呼叫 API。
+這個 Angular 工作區包含 [ultimate-form 套件](projects/ultimate-form/) 與 [Demo](src/app/)。可直接執行獨立表單和活動編輯示例，也可將共用程式碼整合至其他 Angular 21 專案。示例只用合成資料，不呼叫 API。
 
 ## 執行示例
 
@@ -20,11 +20,20 @@ npm start
 
 [手機截圖](docs/activity-390.png) · [桌面截圖](docs/activity-1440.png)
 
+## 開發套件
+
+[公開入口](projects/ultimate-form/src/public-api.ts) 匯出表單、型別和驗證器。編輯器、`npm start`、`npm run watch` 和 `npm test` 直接使用這個入口，修改套件時無須另開終端建置。`npm run build` 會先建置套件，再以 `dist/ultimate-form` 編譯正式版 Demo。單獨建置套件請用 `npm run build:lib`。詳見 [使用說明](USAGE.md)。
+
 ## 宿主設定與 ic-event 整合
 
-專案未發布 npm。保留相對目錄，將 [public-api.ts](src/app/public-api.ts)、[types.ts](src/app/types.ts)、[validators.ts](src/app/validators.ts) 與 [ultimate-form/](src/app/ultimate-form/) 的非測試原始檔放入宿主的 `src/app/reusable-forms/`。從宿主 `src/app/` 下的元件使用 `import { UltimateForm, ValidateOn } from './reusable-forms/public-api';`。本庫內的範例則從 `./public-api` 引入。
+在此工作區執行 `npm run pack:lib`，將產生的 `dist/ultimate-form-0.0.1.tgz` 複製到 Angular 21.2 宿主專案根目錄，再執行以下指令。套件尚未發布至 npm。
 
-- Angular 21 宿主安裝 `npm install @angular/material@21.2.12 @angular/cdk@21.2.12`，保留相容的 Angular forms、RxJS 和 TypeScript strict。
+```sh
+npm install ./ultimate-form-0.0.1.tgz @angular/material@21.2.12 @angular/cdk@21.2.12
+```
+
+宿主需提供相容的 Angular core、common、forms 和 RxJS 7.8。所有公開元件、型別及驗證器都從 `ultimate-form` 引入。
+
 - 在全域 styles.css 載入一次 `@import '@angular/material/prebuilt-themes/azure-blue.css';`。已有 Material 3 主題可沿用。元件不設定 body 或品牌主題，不需要外部字型、圖示 CDN 或動畫 provider。
 - date 欄位需要 DateAdapter。參閱 [app.config.ts](src/app/app.config.ts)，從 `@angular/material/core` 引入 `provideNativeDateAdapter` 並加入 application providers。也可提供等效的 Date adapter。
 - ic-event 宿主負責 API、授權、依照可寫欄位白名單產生 PATCH，以及 Oracle HHmm 和 HH:mm 格式轉換。勿將唯讀代號或隱藏草稿直接送往 API。
@@ -36,7 +45,7 @@ npm start
 ```ts
 import { Component } from '@angular/core';
 import { UltimateForm, FieldConfig, FormValues, ValidateOn,
-  isEmailValidator, optional, fieldsMatchValidator } from './public-api';
+  isEmailValidator, optional, fieldsMatchValidator } from 'ultimate-form';
 
 @Component({
   selector: 'app-profile-example',
@@ -145,7 +154,7 @@ export enum ValidateOn {
 
 ## 遷移與驗證行為
 
-原本的 UltimateForm、selector、types、validators 和個別控制項路徑保留。新程式建議用 public-api。PrimeNG 與 PrimeIcons 已移除，原有 p-* 樣式需改為宿主 Material 主題。自行讀取 options 的舊程式須先區分字串和物件。
+保留 UltimateForm 和 app-ultimate-form 選擇器。舊的相對路徑請改為從套件入口匯入，內部欄位元件不對外匯出。PrimeNG 與 PrimeIcons 已移除，原有 p-* 樣式需改為宿主 Material 主題。自行讀取 options 的舊程式須先區分字串和物件。
 
 - **欄位預設選填，空欄不會停用提交按鈕。** required 或 requiredWhen 要求非空值，空白字串和空陣列不合格。只用 trim 判斷，不改密碼。舊的 isNotEmptyValidator、checkboxNotEmptyValidator、globalValidators 和其他明確設定的驗證仍會檢查空值。選填格式規則請用 optional。
 - ValidateOn.Submit 在嘗試提交或 validate 後顯示錯誤，ValidateOn.Change 在互動或失焦時顯示。兩者皆即時計算有效性。跨欄規則以 fieldsInvolved 對應錯誤，涉及隱藏或停用欄位時暫停。
@@ -161,4 +170,4 @@ npm run test:browser
 
 瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
-P4 待辦包含遠端 autocomplete、檔案上傳、async validator、FormArray、CVA、獨立 library 和私有 npm 發布。
+P4 待辦包含遠端 autocomplete、檔案上傳、async validator、FormArray、CVA 和私有 npm 發布。

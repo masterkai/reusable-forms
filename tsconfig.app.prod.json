@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {
+      "ultimate-form": ["./dist/ultimate-form"]
+    }
+  }
+}

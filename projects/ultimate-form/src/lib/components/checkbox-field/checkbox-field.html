@@ -1,0 +1,8 @@
+@for (o of f.options; track o.value) {
+  <mat-checkbox
+    [disabled]="f.control.disabled || !!o.disabled"
+    [checked]="f.selection.includes(o.value)"
+    (change)="toggle(f, o.value, $event.checked)"
+    >{{ o.label }}</mat-checkbox
+  >
+}

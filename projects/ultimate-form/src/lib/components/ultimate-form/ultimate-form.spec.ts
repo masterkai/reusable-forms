@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { UltimateForm } from './ultimate-form';
-import { FieldConfig, ValidateOn } from '../types';
-import { isNotEmptyValidator } from '../validators';
+import { FieldConfig, ValidateOn } from '../../models/types';
+import { isNotEmptyValidator } from '../../validators/validators';
 
 @Component({
   imports: [UltimateForm],

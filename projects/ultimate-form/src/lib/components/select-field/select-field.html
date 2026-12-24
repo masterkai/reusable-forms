@@ -1,0 +1,22 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  @if (showLabel) {
+    <mat-label>{{ f.label }}</mat-label>
+  }
+  <mat-select
+    [formControl]="f.control"
+    [aria-label]="f.label"
+    [placeholder]="f.config.placeholder ?? ''"
+    [required]="f.required"
+    [errorStateMatcher]="f.matcher"
+  >
+    @for (o of f.options; track o.value) {
+      <mat-option [value]="o.value" [disabled]="!!o.disabled">{{ o.label }}</mat-option>
+    }
+  </mat-select>
+  @if (f.config.hint) {
+    <mat-hint>{{ f.config.hint }}</mat-hint>
+  }
+  @for (msg of f.errors; track msg) {
+    <mat-error>{{ msg }}</mat-error>
+  }
+</mat-form-field>

@@ -1,0 +1,11 @@
+<mat-radio-group
+  [attr.aria-required]="f.required"
+  [name]="f.id"
+  [formControl]="f.control"
+  [attr.aria-label]="f.label"
+  [attr.aria-describedby]="f.id + '-note'"
+>
+  @for (o of f.options; track o.value) {
+    <mat-radio-button [value]="o.value" [disabled]="!!o.disabled">{{ o.label }}</mat-radio-button>
+  }
+</mat-radio-group>

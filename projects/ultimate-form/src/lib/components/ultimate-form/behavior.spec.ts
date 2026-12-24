@@ -13,7 +13,7 @@ import {
   isNotEmptyValidator,
   checkboxNotEmptyValidator,
   fieldsMatchValidator,
-} from '../public-api';
+} from '../../../public-api';
 
 describe('UltimateForm', () => {
   let fixture: ComponentFixture<UltimateForm>, form: UltimateForm, root: HTMLElement;

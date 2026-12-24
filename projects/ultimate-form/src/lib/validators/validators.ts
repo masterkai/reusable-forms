@@ -1,4 +1,4 @@
-import { FieldConfig, MultiFieldValidator, Validator } from './types';
+import { FieldConfig, MultiFieldValidator, Validator } from '../models/types';
 
 const isNotEmpty = (value: unknown) => {
   if (Array.isArray(value)) {

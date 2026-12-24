@@ -1,0 +1,21 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  @if (showLabel) {
+    <mat-label>{{ f.label }}</mat-label>
+  }
+  <input
+    matInput
+    type="time"
+    step="60"
+    [formControl]="f.control"
+    [attr.aria-label]="f.label"
+    [required]="f.required"
+    [readonly]="f.locked"
+    [errorStateMatcher]="f.matcher"
+  />
+  @if (f.config.hint) {
+    <mat-hint>{{ f.config.hint }}</mat-hint>
+  }
+  @for (msg of f.errors; track msg) {
+    <mat-error>{{ msg }}</mat-error>
+  }
+</mat-form-field>

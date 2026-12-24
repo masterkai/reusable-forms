@@ -1,6 +1,5 @@
 :host,
 section,
-mat-form-field,
 small {
   display: block;
   min-width: 0;
@@ -28,16 +27,4 @@ section:focus-within {
   outline: 2px solid var(--mat-sys-primary, #075abd);
   outline-offset: 3px;
   border-radius: 5px;
-}
-.calendar-anchor {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  pointer-events: none;
-  padding: 0;
-  border: 0;
-}
-textarea {
-  resize: vertical;
 }

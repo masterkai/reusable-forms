@@ -7,7 +7,7 @@ import {
   FormValues,
   MultiFieldValidator,
   ValidateOn,
-} from './public-api';
+} from 'ultimate-form';
 
 export const scheduleRules: MultiFieldValidator[] = [
   {

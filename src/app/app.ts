@@ -1,16 +1,19 @@
 import { ActivityEditor } from './activity-editor';
 import { MatButtonModule } from '@angular/material/button';
 import { Component } from '@angular/core';
-import { UltimateForm } from './ultimate-form/ultimate-form';
-import { FieldConfig, MultiFieldValidator, ValidateOn, Validator } from './types';
 import {
+  UltimateForm,
+  FieldConfig,
+  MultiFieldValidator,
+  ValidateOn,
+  Validator,
   createMinLengthValidator,
   createMinValueValidator,
   fieldsMatchValidator,
   isEmailValidator,
   isNotEmptyValidator,
   isTwoCharsOrMoreValidator,
-} from './validators';
+} from 'ultimate-form';
 
 @Component({
   selector: 'app-root',

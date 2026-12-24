@@ -3,11 +3,14 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
+    "start": "ng serve reusable-forms",
+    "build": "ng build ultimate-form && ng build reusable-forms",
+    "watch": "ng build reusable-forms --watch --configuration development",
     "test": "ng test",
-    "test:browser": "node scripts/check-demo.cjs"
+    "test:browser": "node scripts/check-demo.cjs",
+    "build:lib": "ng build ultimate-form",
+    "watch:lib": "ng build ultimate-form --watch --configuration development",
+    "pack:lib": "ng build ultimate-form && npm pack ./dist/ultimate-form --pack-destination dist"
   },
   "prettier": {
     "printWidth": 100,
@@ -47,6 +50,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "ng-packagr": "^21.2.0",
     "playwright-core": "1.62.1",
     "typescript": "~5.9.2"
   }

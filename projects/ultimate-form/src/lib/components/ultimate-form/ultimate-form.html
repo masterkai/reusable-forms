@@ -1,0 +1,76 @@
+<form
+  novalidate
+  tabindex="-1"
+  (submit)="send($event)"
+  [style.flexDirection]="flexDirection()"
+  [style.width]="containerWidth()"
+  [style.gap]="gapBetweenFields()"
+>
+  @if (summary.length) {
+    <div class="summary error" tabindex="-1" role="alert">
+      @for (msg of summary; track $index) {
+        <div>{{ msg }}</div>
+      }
+    </div>
+  }
+  @for (f of rows; track f.id) {
+    @if (f.visible) {
+      @let c = f.config;
+      <section [id]="f.id" [style.width]="c.width" (focusout)="blur(f)">
+        @if (f.locked && f.choice && !f.control.disabled) {
+          <div [attr.aria-label]="f.label">
+            @if (isDisplayNameVisible()) {
+              <strong>{{ f.label }} </strong>
+            }
+            {{ f.labels || '—' }}
+          </div>
+          @for (msg of f.errors; track msg) {
+            <small class="error">{{ msg }}</small>
+          }
+        } @else if (f.type === 'radio' || f.type === 'checkbox') {
+          <fieldset
+            [attr.aria-label]="f.label"
+            [attr.aria-describedby]="f.id + '-note'"
+            [attr.aria-invalid]="!!f.errors.length"
+          >
+            @if (isDisplayNameVisible()) {
+              <legend>{{ f.label }}{{ f.required ? ' *' : '' }}</legend>
+            }
+            @if (f.type === 'radio') {
+              <uf-radio-field [f]="f" />
+            } @else {
+              <uf-checkbox-field [f]="f" />
+            }
+            <div [id]="f.id + '-note'">
+              <small>{{ c.hint }}</small>
+              @for (msg of f.errors; track msg) {
+                <small class="error">{{ msg }}</small>
+              }
+            </div>
+          </fieldset>
+        } @else {
+          @switch (f.type) {
+            @default {
+              <uf-text-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+            }
+            @case ('select') {
+              <uf-select-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+            }
+            @case ('date') {
+              <uf-date-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+            }
+            @case ('time') {
+              <uf-time-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+            }
+          }
+        }
+        @if (f.missing.length) {
+          <small>選項清單未包含已載入的值：{{ f.missing.join('、') }}</small>
+        }
+      </section>
+    }
+  }
+  @if (isButtonVisible()) {
+    <button mat-flat-button type="submit" [disabled]="blocked">{{ submitLabel() }}</button>
+  }
+</form>

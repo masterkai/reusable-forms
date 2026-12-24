@@ -25,7 +25,7 @@ npm 選擇的 Angular core 和 common 修補版曾不一致，因此固定原本
 
 ## 測試索引
 
-[T01](../src/app/ultimate-form/ultimate-form.spec.ts)、[T02–T11、T14](../src/app/ultimate-form/behavior.spec.ts)、[T12–T13](../src/app/activity-editor.spec.ts) 均可用編號搜尋。
+[T01](../projects/ultimate-form/src/lib/components/ultimate-form/ultimate-form.spec.ts)、[T02–T11、T14](../projects/ultimate-form/src/lib/components/ultimate-form/behavior.spec.ts)、[T12–T13](../src/app/activity-editor.spec.ts) 均可用編號搜尋。
 
 | ID | 驗證內容 |
 | --- | --- |
