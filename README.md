@@ -301,7 +301,32 @@ arrays: FormArrayConfig[] = [{
 }];
 ```
 
-提交值會包含 `attendees: FormValues[]`。每個 item 會使用 Angular `FormArray<FormGroup>` 管理，並支援新增、移除、item 欄位驗證與 disabled 狀態。
+提交值會包含 `attendees: FormValues[]`。每個 item 會使用 Angular `FormArray<FormGroup>` 管理，並支援新增、移除、item 欄位驗證與 disabled 狀態。`itemFields` 使用相同的 `FieldConfig`，因此也支援 async validator：
+
+```ts
+const attendeeEmailAvailable: AsyncValidator = {
+  errorMessage: '這個 email 已經註冊過了。',
+  checkFn: async (value) => {
+    const response = await fetch(`/api/email/available?email=${encodeURIComponent(value)}`);
+    return response.ok && (await response.json()).available === true;
+  },
+};
+
+const arrays: FormArrayConfig[] = [{
+  name: 'attendees',
+  minItems: 1,
+  itemFields: [
+    { name: 'name', required: true },
+    {
+      name: 'email',
+      required: true,
+      asyncValidators: [attendeeEmailAvailable],
+    },
+  ],
+}];
+```
+
+每個 item 的 async validator 會獨立執行；任一項目等待中，外層 `UltimateForm` 與 `formControlName` 的控制項會是 `PENDING`。驗證失敗時，錯誤會同步到 `control.errors?.ultimateForm.arrays`，陣列值改變後會取消舊結果並重新驗證。
 
 - `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
 - `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。

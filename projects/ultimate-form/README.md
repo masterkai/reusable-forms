@@ -72,6 +72,33 @@ form = new FormGroup({
 
 `AsyncValidator.checkFn` 可回傳 `Promise<boolean>` 或 `Observable<boolean>`。驗證期間外層控制項為 `PENDING`，完成後依結果變為 `VALID` 或 `INVALID`；錯誤會放在 `form.controls.profile.errors?.ultimateForm`。
 
+### FormArray item 的 async validator
+
+`FormArrayConfig.itemFields` 使用與一般欄位相同的 `FieldConfig`，可直接設定 `asyncValidators`。每個 item 會獨立驗證，任一 item 等待時，包含它的 `UltimateForm` 與外層 `formControlName` 會進入 `PENDING`。
+
+```ts
+const emailAvailable: AsyncValidator = {
+  errorMessage: 'Email 已被使用。',
+  checkFn: async (value) => value !== 'taken@example.com',
+};
+
+arrays: FormArrayConfig[] = [{
+  name: 'attendees',
+  minItems: 1,
+  itemFields: [
+    { name: 'name', required: true },
+    { name: 'email', required: true, asyncValidators: [emailAvailable] },
+  ],
+}];
+```
+
+async 驗證完成後，外層控制項的錯誤會包含陣列名稱：
+
+```ts
+form.controls.registration.errors?.ultimateForm.arrays;
+// ['attendees']
+```
+
 Radio 與 checkbox 的 `choiceLayout.variant` 支援 `default`、`card`、`chip` 三種樣式。`card` 和 `chip` 仍使用原生 input，並支援 `columns`、`gap`、`description` 和 `caption`。
 
 ## 公開型別
