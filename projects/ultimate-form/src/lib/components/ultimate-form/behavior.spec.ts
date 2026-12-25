@@ -42,6 +42,42 @@ class CvaHost {
   });
 }
 
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="profile"
+        [fields]="fields"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class AsyncCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly fields: FieldConfig[] = [
+    {
+      name: 'username',
+      asyncValidators: [
+        {
+          errorMessage: 'This username is already taken.',
+          checkFn: async (value) => {
+            await Promise.resolve();
+            return value !== 'taken';
+          },
+        },
+      ],
+    },
+  ];
+  readonly form = new FormGroup({
+    profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+  });
+}
+
 describe('UltimateForm', () => {
   let fixture: ComponentFixture<UltimateForm>, form: UltimateForm, root: HTMLElement;
   function setup(fields: (FieldConfig | string)[], extra: Record<string, unknown> = {}) {
@@ -488,7 +524,7 @@ describe('UltimateForm', () => {
     expect(add().disabled).toBeTrue();
     expect(remove()?.disabled).toBeFalse();
   });
-  it('syncs UltimateForm validity, errors, dirty and touched through formControlName', () => {
+  it('syncs UltimateForm validity, errors, dirty and touched through formControlName', async () => {
     const hostFixture = TestBed.createComponent(CvaHost);
     const host = hostFixture.componentInstance;
     hostFixture.detectChanges();
@@ -504,6 +540,8 @@ describe('UltimateForm', () => {
     input.value = 'Ada';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
     expect(control.valid).toBeTrue();
     expect(control.errors).toBeNull();
     expect(control.dirty).toBeTrue();
@@ -512,6 +550,39 @@ describe('UltimateForm', () => {
     input.blur();
     hostFixture.detectChanges();
     expect(control.touched).toBeTrue();
+  });
+  it('syncs async validator pending, valid, invalid and errors through formControlName', async () => {
+    const hostFixture = TestBed.createComponent(AsyncCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.profile;
+    expect(control.pending).toBeTrue();
+
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+
+    const input = (hostFixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input')!;
+    input.value = 'taken';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.invalid).toBeTrue();
+    expect(control.pending).toBeFalse();
+    expect(control.errors?.['ultimateForm'].fields.username).toContain('This username is already taken.');
+
+    input.value = 'available';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
   });
   it('runs async validators and exposes pending state', async () => {
     const available: AsyncValidator = {

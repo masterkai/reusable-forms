@@ -13,9 +13,11 @@ import {
   AbstractControl,
   ControlValueAccessor,
   NG_VALIDATORS,
+  NG_ASYNC_VALIDATORS,
   NG_VALUE_ACCESSOR,
   ValidationErrors,
   Validator as AngularFormValidator,
+  AsyncValidator as AngularAsyncValidator,
 } from '@angular/forms';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
@@ -44,6 +46,30 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormArrayField } from '../form-array-field/form-array-field';
 
+class UltimateFormSyncValidator implements AngularFormValidator {
+  private readonly form = inject(forwardRef(() => UltimateForm));
+
+  validate(control: AbstractControl): ValidationErrors | null {
+    return this.form.validate(control) as ValidationErrors | null;
+  }
+
+  registerOnValidatorChange(fn: () => void) {
+    this.form.registerOnValidatorChange(fn);
+  }
+}
+
+class UltimateFormAsyncValidator implements AngularAsyncValidator {
+  private readonly form = inject(forwardRef(() => UltimateForm));
+
+  validate(control: AbstractControl): Promise<ValidationErrors | null> {
+    return this.form.validateAsync(control);
+  }
+
+  registerOnValidatorChange(fn: () => void) {
+    this.form.registerOnValidatorChange(fn);
+  }
+}
+
 @Component({
   selector: 'app-ultimate-form',
   imports: [
@@ -60,6 +86,8 @@ import { FormArrayField } from '../form-array-field/form-array-field';
   templateUrl: './ultimate-form.html',
   styleUrl: './ultimate-form.css',
   providers: [
+    UltimateFormSyncValidator,
+    UltimateFormAsyncValidator,
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => UltimateForm),
@@ -67,12 +95,17 @@ import { FormArrayField } from '../form-array-field/form-array-field';
     },
     {
       provide: NG_VALIDATORS,
-      useExisting: forwardRef(() => UltimateForm),
+      useExisting: forwardRef(() => UltimateFormSyncValidator),
+      multi: true,
+    },
+    {
+      provide: NG_ASYNC_VALIDATORS,
+      useExisting: forwardRef(() => UltimateFormAsyncValidator),
       multi: true,
     },
   ],
 })
-export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor, AngularFormValidator {
+export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor {
   fields = input<(FieldConfig | string)[]>([]);
   sections = input<FormSection[]>([]);
   arrays = input<FormArrayConfig[]>([]);
@@ -113,7 +146,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   private cvaValue?: InputValues;
   private cvaOnChange: (value: FormValues) => void = () => {};
   private cvaOnTouched: () => void = () => {};
-  private validatorChange: () => void = () => {};
+  private validatorChanges = new Set<() => void>();
   private asyncErrors: Record<string, string[]> = {};
   private asyncPending = new Set<string>();
   private asyncSnapshots = new Map<string, string>();
@@ -121,6 +154,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   private asyncRulesVersion = 0;
   private lastValidationSignature?: string;
   private lastPending = false;
+  private asyncValidationWaiters = new Set<(errors: ValidationErrors | null) => void>();
 
   protected get blocked() {
     return this.cvaDisabled || this.readonly() || this.disabled() || this.submitting();
@@ -142,8 +176,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   registerOnTouched(fn: () => void): void {
     this.cvaOnTouched = fn;
   }
-  private validationErrors(): ValidationErrors | null {
+  private validationErrors(includePending = true): ValidationErrors | null {
     if (this.valid) return null;
+    if (!includePending && this.asyncPending.size > 0 && !this.hasCompletedErrors()) return null;
     return {
       ultimateForm: {
         fields: Object.fromEntries(
@@ -161,12 +196,18 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
           .filter((array) => !this.arrayValidity[array.name])
           .map((array) => array.name),
         summary: this.summary,
-        pending: this.asyncPending.size > 0,
+        ...(includePending && this.asyncPending.size > 0 ? { pending: true } : {}),
       },
     };
   }
   registerOnValidatorChange(fn: () => void): void {
-    this.validatorChange = fn;
+    this.validatorChanges.add(fn);
+  }
+
+  validateAsync(control: AbstractControl): Promise<ValidationErrors | null> {
+    this.refresh();
+    if (!this.asyncPending.size) return Promise.resolve(this.asyncValidationErrors());
+    return new Promise((resolve) => this.asyncValidationWaiters.add(resolve));
   }
   setDisabledState(isDisabled: boolean): void {
     this.cvaDisabled = isDisabled;
@@ -425,7 +466,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
   validate(): boolean;
   validate(control: AbstractControl): ValidationErrors | null;
   validate(control?: AbstractControl): boolean | ValidationErrors | null {
-    if (control) return this.validationErrors();
+    if (control) return this.validationErrors(false);
     this.attempted = true;
     this.touchAll();
     return this.valid;
@@ -520,7 +561,12 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
     });
     if (validationSignature !== this.lastValidationSignature) {
       this.lastValidationSignature = validationSignature;
-      this.validatorChange();
+      for (const validatorChange of this.validatorChanges) validatorChange();
+    }
+    if (!pending && this.asyncValidationWaiters.size) {
+      const errors = this.asyncValidationErrors();
+      for (const resolve of this.asyncValidationWaiters) resolve(errors);
+      this.asyncValidationWaiters.clear();
     }
     const fieldShell = active?.closest<HTMLElement>('.field-shell');
     if (
@@ -539,6 +585,24 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor,
 
   private asyncRules(field: Field): AsyncValidator[] {
     return [...(this.globalAsyncValidators() ?? []), ...(field.config.asyncValidators ?? [])];
+  }
+
+  private hasCompletedErrors() {
+    return (
+      this.summary.length > 0 ||
+      Object.values(this.asyncErrors).some((errors) => errors.length > 0) ||
+      this.rows.some((field) => field.errors.length > 0) ||
+      Object.values(this.arrayValidity).some((valid) => !valid)
+    );
+  }
+
+  private asyncValidationErrors(): ValidationErrors | null {
+    const fields = Object.fromEntries(
+      Object.entries(this.asyncErrors).filter(([, errors]) => errors.length),
+    );
+    return Object.keys(fields).length
+      ? { ultimateForm: { fields, arrays: [], summary: [] } }
+      : null;
   }
 
   private cancelAsync(name: string) {
