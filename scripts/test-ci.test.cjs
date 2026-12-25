@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const { buildTestArgs, createSpawnOptions, signalsFor } = require('./test-ci.cjs');
+
+test('uses a deterministic non-watch test command', () => {
+  const args = buildTestArgs(['--include=src/**/*.spec.ts']);
+
+  assert.equal(args[1], 'test');
+  assert.equal(args.at(-5), '--watch=false');
+  assert.equal(args.at(-4), '--browsers=ChromeHeadless');
+  assert.equal(args.at(-3), '--progress=false');
+  assert.equal(args.at(-2), '--source-map=false');
+  assert.equal(args.at(-1), '--karma-config=karma.ci.conf.cjs');
+});
+
+test('uses detached process groups on POSIX and taskkill-compatible mode on Windows', () => {
+  assert.equal(createSpawnOptions('darwin').detached, true);
+  assert.equal(createSpawnOptions('linux').detached, true);
+  assert.equal(createSpawnOptions('win32').detached, false);
+});
+
+test('registers only signals supported by each platform', () => {
+  assert.deepEqual(signalsFor('win32'), ['SIGINT', 'SIGTERM']);
+  assert.deepEqual(signalsFor('darwin'), ['SIGINT', 'SIGTERM', 'SIGHUP']);
+  assert.deepEqual(signalsFor('linux'), ['SIGINT', 'SIGTERM', 'SIGHUP']);
+});

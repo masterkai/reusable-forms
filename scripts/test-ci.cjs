@@ -1,14 +1,40 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
-const lockPath = path.join(os.tmpdir(), 'reusable-forms-test.lock');
+const workspaceKey = crypto.createHash('sha1').update(process.cwd()).digest('hex').slice(0, 12);
+const lockPath = path.join(os.tmpdir(), `reusable-forms-test-${workspaceKey}.lock`);
 const ngCli = require.resolve('@angular/cli/bin/ng.js');
-const extraArgs = process.argv.slice(2);
 let lockFd;
 let child;
 let stopping = false;
+
+function buildTestArgs(extraArgs = []) {
+  return [
+    ngCli,
+    'test',
+    ...extraArgs,
+    '--watch=false',
+    '--browsers=ChromeHeadless',
+    '--progress=false',
+    '--source-map=false',
+    '--karma-config=karma.ci.conf.cjs',
+  ];
+}
+
+function createSpawnOptions(platform = process.platform) {
+  return {
+    detached: platform !== 'win32',
+    env: { ...process.env, CI: 'true', NG_CLI_ANALYTICS: 'false' },
+    stdio: 'inherit',
+  };
+}
+
+function signalsFor(platform = process.platform) {
+  return platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
+}
 
 function processIsAlive(pid) {
   try {
@@ -59,10 +85,10 @@ function stopChild(signal = 'SIGTERM') {
   terminateChildGroup(signal);
 }
 
-function terminateChildGroup(signal = 'SIGTERM') {
+function terminateChildGroup(signal = 'SIGTERM', platform = process.platform) {
   if (!child?.pid) return;
   try {
-    if (process.platform === 'win32') {
+    if (platform === 'win32') {
       spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
     } else {
       process.kill(-child.pid, signal);
@@ -72,40 +98,30 @@ function terminateChildGroup(signal = 'SIGTERM') {
   }
 }
 
-if (acquireLock()) {
-  const args = [
-    ngCli,
-    'test',
-    ...extraArgs,
-    '--watch=false',
-    '--browsers=ChromeHeadless',
-    '--progress=false',
-    '--source-map=false',
-    '--karma-config=karma.ci.conf.cjs',
-  ];
+function run() {
+  if (acquireLock()) {
+    child = spawn(process.execPath, buildTestArgs(process.argv.slice(2)), createSpawnOptions());
 
-  child = spawn(process.execPath, args, {
-    detached: process.platform !== 'win32',
-    env: { ...process.env, CI: 'true', NG_CLI_ANALYTICS: 'false' },
-    stdio: 'inherit',
-  });
+    for (const signal of signalsFor()) {
+      process.once(signal, () => stopChild(signal));
+    }
 
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.once(signal, () => stopChild(signal));
+    child.once('error', (error) => {
+      console.error(error);
+      terminateChildGroup();
+      releaseLock();
+      process.exitCode = 1;
+    });
+
+    child.once('exit', (code, signal) => {
+      terminateChildGroup();
+      releaseLock();
+      process.exitCode = code ?? (signal ? 1 : 0);
+    });
   }
-
-  child.once('error', (error) => {
-    console.error(error);
-    terminateChildGroup();
-    releaseLock();
-    process.exitCode = 1;
-  });
-
-  child.once('exit', (code, signal) => {
-    terminateChildGroup();
-    releaseLock();
-    process.exitCode = code ?? (signal ? 1 : 0);
-  });
 }
 
 process.once('exit', releaseLock);
+if (require.main === module) run();
+
+module.exports = { buildTestArgs, createSpawnOptions, signalsFor };

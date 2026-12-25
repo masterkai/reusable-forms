@@ -8,6 +8,7 @@
     "watch": "ng build reusable-forms --watch --configuration development",
     "test": "npm run test:ci",
     "test:ci": "node scripts/test-ci.cjs",
+    "test:runner": "node --test scripts/test-ci.test.cjs",
     "test:watch": "ng test",
     "test:browser": "node scripts/check-demo.cjs",
     "build:lib": "ng build ultimate-form",
