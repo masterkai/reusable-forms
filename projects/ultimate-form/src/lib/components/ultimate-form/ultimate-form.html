@@ -116,6 +116,7 @@
       [disabled]="blocked"
       (valueChange)="arrayChanged(array.name, $event)"
       (validityChange)="arrayValidityChanged(array.name, $event)"
+      (pendingChange)="arrayPendingChanged(array.name, $event)"
     />
   }
   @if (isButtonVisible()) {

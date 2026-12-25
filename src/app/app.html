@@ -33,6 +33,14 @@
           (validityChange)="arrayDemoValid = $event"
         />
       </div>
+      <div class="async-status-grid" aria-live="polite">
+        <div><span>FormGroup status</span><strong>{{ arrayDemoForm.status }}</strong></div>
+        <div><span>pending</span><strong>{{ arrayDemoForm.pending }}</strong></div>
+        <div><span>valid</span><strong>{{ arrayDemoForm.valid }}</strong></div>
+        <div><span>invalid</span><strong>{{ arrayDemoForm.invalid }}</strong></div>
+      </div>
+      <p class="async-errors-title">registration.errors</p>
+      <pre class="async-demo-errors">{{ arrayDemoForm.controls.registration.errors | json }}</pre>
       <div class="array-demo-actions">
         <button mat-flat-button type="button" [disabled]="!arrayDemoValid" (click)="submitArrayDemo()">
           儲存參加者

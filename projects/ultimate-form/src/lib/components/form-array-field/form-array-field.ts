@@ -2,14 +2,14 @@ import { Component, input, output, OnChanges, OnDestroy, SimpleChanges } from '@
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { Field, normalize, validateField } from '../../models/field';
-import { FieldConfig, FormArrayConfig, FormValues, InputValues } from '../../models/types';
+import { AsyncValidator, FieldConfig, FormArrayConfig, FormValues, InputValues } from '../../models/types';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
 import { CheckboxField } from '../checkbox-field/checkbox-field';
 import { RadioField } from '../radio-field/radio-field';
 import { DateField } from '../date-field/date-field';
 import { TimeField } from '../time-field/time-field';
-import { Subscription } from 'rxjs';
+import { catchError, forkJoin, from, isObservable, of, Subscription, take } from 'rxjs';
 
 interface ArrayItem {
   group: FormGroup;
@@ -39,12 +39,18 @@ export class FormArrayField implements OnChanges, OnDestroy {
   readonly = input(false);
   valueChange = output<FormValues[]>();
   validityChange = output<boolean>();
+  pendingChange = output<boolean>();
 
   readonly formArray = new FormArray<FormGroup>([]);
   protected items: ArrayItem[] = [];
   protected valid = true;
   private initialized = false;
   private writing = false;
+  private asyncErrors = new Map<Field, string[]>();
+  private asyncPending = new Set<Field>();
+  private asyncSnapshots = new Map<Field, string>();
+  private asyncSubscriptions = new Map<Field, Subscription>();
+  private pending = false;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['config'] || changes['initialItems']) {
@@ -58,6 +64,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
 
   ngOnDestroy() {
     this.destroyItems();
+    this.cancelAllAsync();
   }
 
   protected get canEdit() {
@@ -158,14 +165,71 @@ export class FormArrayField implements OnChanges, OnDestroy {
       for (const field of item.fields) {
         field.visible = field.config.visibleWhen?.(values) ?? true;
         field.required = !!field.config.required || !!field.config.requiredWhen?.(values);
-        field.errors = field.editable ? validateField(field, []) : [];
-        if (field.errors.length) valid = false;
+        const errors = field.editable ? validateField(field, []) : [];
+        const rules = field.editable ? (field.config.asyncValidators ?? []) : [];
+        if (!errors.length && rules.length) this.startAsyncValidation(field, rules, values);
+        else this.cancelAsync(field);
+        const asyncErrors = this.asyncErrors.get(field) ?? [];
+        field.errors = [...new Set([...errors, ...asyncErrors])];
+        if (field.errors.length || this.asyncPending.has(field)) valid = false;
       }
     }
+    const nextPending = this.asyncPending.size > 0;
+    if (nextPending !== this.pending) {
+      this.pending = nextPending;
+      this.pendingChange.emit(nextPending);
+    }
+    if (nextPending) valid = false;
     if (valid !== this.valid || !this.initialized) {
       this.valid = valid;
       this.validityChange.emit(valid);
     }
+  }
+
+  private startAsyncValidation(field: Field, rules: AsyncValidator[], values: FormValues) {
+    const snapshot = JSON.stringify(field.control.value);
+    if (this.asyncSnapshots.get(field) === snapshot) return;
+    this.asyncSubscriptions.get(field)?.unsubscribe();
+    this.asyncSnapshots.set(field, snapshot);
+    this.asyncPending.add(field);
+    this.asyncErrors.delete(field);
+    const checks = rules.map((rule) => {
+      try {
+        const result = rule.checkFn(field.control.value, values);
+        const observable = isObservable(result)
+          ? result
+          : result instanceof Promise
+            ? from(result)
+            : of(result);
+        return observable.pipe(take(1), catchError(() => of(false)));
+      } catch {
+        return of(false);
+      }
+    });
+    const subscription = forkJoin(checks).subscribe((passed) => {
+      if (this.asyncSnapshots.get(field) !== snapshot) return;
+      this.asyncPending.delete(field);
+      this.asyncSubscriptions.delete(field);
+      const failed = rules
+        .filter((_rule, index) => !passed[index])
+        .map((rule) => rule.errorMessage);
+      if (failed.length) this.asyncErrors.set(field, failed);
+      else this.asyncErrors.delete(field);
+      this.refresh();
+    });
+    this.asyncSubscriptions.set(field, subscription);
+  }
+
+  private cancelAsync(field: Field) {
+    this.asyncSubscriptions.get(field)?.unsubscribe();
+    this.asyncSubscriptions.delete(field);
+    this.asyncSnapshots.delete(field);
+    this.asyncPending.delete(field);
+    this.asyncErrors.delete(field);
+  }
+
+  private cancelAllAsync() {
+    for (const field of this.asyncSubscriptions.keys()) this.cancelAsync(field);
   }
 
   private values(): FormValues[] {
@@ -180,6 +244,9 @@ export class FormArrayField implements OnChanges, OnDestroy {
   }
 
   private destroyItems() {
-    for (const item of this.items) item.subscriptions.forEach((subscription) => subscription.unsubscribe());
+    for (const item of this.items) {
+      item.subscriptions.forEach((subscription) => subscription.unsubscribe());
+      item.fields.forEach((field) => this.cancelAsync(field));
+    }
   }
 }

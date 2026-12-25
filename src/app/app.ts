@@ -55,6 +55,13 @@ export class App {
       return String(value).trim().toLowerCase() !== 'admin';
     },
   };
+  readonly attendeeEmailAvailabilityValidator: AsyncValidator = {
+    errorMessage: '這個 email 已經註冊過了。',
+    checkFn: async (value) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return String(value).trim().toLowerCase() !== 'taken@example.com';
+    },
+  };
   genericSections: FormSection[] = [
     {
       id: 'identity',
@@ -222,7 +229,14 @@ export class App {
       removeLabel: '移除參加者',
       itemFields: [
         { name: 'name', displayName: '姓名', required: true, placeholder: '請輸入姓名' },
-        { name: 'email', displayName: '電子郵件', required: true, placeholder: 'name@example.com' },
+        {
+          name: 'email',
+          displayName: '電子郵件',
+          required: true,
+          placeholder: 'name@example.com',
+          hint: '輸入 taken@example.com 可測試 async validator。',
+          asyncValidators: [this.attendeeEmailAvailabilityValidator],
+        },
       ],
     },
   ];

@@ -10,6 +10,7 @@ import {
   UltimateForm,
   AsyncValidator,
   FieldConfig,
+  FormArrayConfig,
   FormValues,
   ValidateOn,
   optional,
@@ -75,6 +76,51 @@ class AsyncCvaHost {
   ];
   readonly form = new FormGroup({
     profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+  });
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="registration"
+        [arrays]="arrays"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class ArrayAsyncCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly arrays: FormArrayConfig[] = [
+    {
+      name: 'attendees',
+      minItems: 1,
+      itemFields: [
+        {
+          name: 'email',
+          asyncValidators: [
+            {
+              errorMessage: 'This email is already registered.',
+              checkFn: async (value) => {
+                await Promise.resolve();
+                return value !== 'taken@example.com';
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ];
+  readonly form = new FormGroup({
+    registration: new FormControl<FormValues>(
+      { attendees: [{ email: '' }] },
+      { nonNullable: true },
+    ),
   });
 }
 
@@ -523,6 +569,79 @@ describe('UltimateForm', () => {
     expect(array.atMax).toBeTrue();
     expect(add().disabled).toBeTrue();
     expect(remove()?.disabled).toBeFalse();
+  });
+  it('validates FormArray item fields asynchronously', async () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          itemFields: [
+            {
+              name: 'email',
+              asyncValidators: [
+                {
+                  errorMessage: 'This email is already registered.',
+                  checkFn: async (value: unknown) => {
+                    await Promise.resolve();
+                    return value !== 'taken@example.com';
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+
+    const input = root.querySelector<HTMLInputElement>('.array-item input')!;
+    input.value = 'taken@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+    expect(root.textContent).toContain('This email is already registered.');
+
+    input.value = 'available@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+  });
+  it('syncs FormArray async pending and errors through formControlName', async () => {
+    const hostFixture = TestBed.createComponent(ArrayAsyncCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.registration;
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+
+    const input = (hostFixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.array-item input')!;
+    input.value = 'taken@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.invalid).toBeTrue();
+    expect(control.errors?.['ultimateForm'].arrays).toContain('attendees');
+
+    input.value = 'available@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
   });
   it('syncs UltimateForm validity, errors, dirty and touched through formControlName', async () => {
     const hostFixture = TestBed.createComponent(CvaHost);

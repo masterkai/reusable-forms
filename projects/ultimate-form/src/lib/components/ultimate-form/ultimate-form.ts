@@ -124,6 +124,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   protected layoutSections: FormSection[] = [];
   protected arrayValues: Record<string, FormValues[]> = {};
   protected arrayValidity: Record<string, boolean> = {};
+  protected arrayPending: Record<string, boolean> = {};
   protected attempted = false;
   protected valid = true;
   submitLabel = input('Submit');
@@ -178,7 +179,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   private validationErrors(includePending = true): ValidationErrors | null {
     if (this.valid) return null;
-    if (!includePending && this.asyncPending.size > 0 && !this.hasCompletedErrors()) return null;
+    if (!includePending && this.isPending() && !this.hasCompletedErrors()) return null;
     return {
       ultimateForm: {
         fields: Object.fromEntries(
@@ -196,7 +197,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
           .filter((array) => !this.arrayValidity[array.name])
           .map((array) => array.name),
         summary: this.summary,
-        ...(includePending && this.asyncPending.size > 0 ? { pending: true } : {}),
+        ...(includePending && this.isPending() ? { pending: true } : {}),
       },
     };
   }
@@ -206,7 +207,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
 
   validateAsync(control: AbstractControl): Promise<ValidationErrors | null> {
     this.refresh();
-    if (!this.asyncPending.size) return Promise.resolve(this.asyncValidationErrors());
+    if (!this.isPending()) return Promise.resolve(this.asyncValidationErrors());
     return new Promise((resolve) => this.asyncValidationWaiters.add(resolve));
   }
   setDisabledState(isDisabled: boolean): void {
@@ -255,9 +256,11 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     for (const array of this.arrays()) {
       if (!Object.hasOwn(this.arrayValues, array.name)) this.arrayValues[array.name] = this.arrayInitial(array);
       if (!Object.hasOwn(this.arrayValidity, array.name)) this.arrayValidity[array.name] = true;
+      if (!Object.hasOwn(this.arrayPending, array.name)) this.arrayPending[array.name] = false;
     }
     for (const name of Object.keys(this.arrayValues)) if (!names.has(name)) delete this.arrayValues[name];
     for (const name of Object.keys(this.arrayValidity)) if (!names.has(name)) delete this.arrayValidity[name];
+    for (const name of Object.keys(this.arrayPending)) if (!names.has(name)) delete this.arrayPending[name];
   }
   private arrayInitial(array: FormArrayConfig) {
     const value = this.initialValues()[array.name] ?? this.cvaValue?.[array.name];
@@ -282,6 +285,10 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   protected arrayValidityChanged(name: string, valid: boolean) {
     this.arrayValidity[name] = valid;
+    this.refresh();
+  }
+  protected arrayPendingChanged(name: string, pending: boolean) {
+    this.arrayPending[name] = pending;
     this.refresh();
   }
   private reconcile(load: boolean) {
@@ -526,7 +533,10 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       if (!byName.get(name)?.editable)
         this.summary.push(...messages.map((m) => (name ? name + ' · ' + m : m)));
     }
-    this.valid = !this.summary.length && Object.values(this.arrayValidity).every(Boolean);
+    this.valid =
+      !this.summary.length &&
+      Object.values(this.arrayValidity).every(Boolean) &&
+      Object.values(this.arrayPending).every((pending) => !pending);
     for (const f of this.rows) {
       const errors = local.get(f)!;
       const server = f.editable && Object.hasOwn(this.server, f.name) ? this.server[f.name] : [];
@@ -544,7 +554,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       if (errors.length || server.length || asyncErrors.length || this.asyncPending.has(f.name))
         this.valid = false;
     }
-    const pending = this.asyncPending.size > 0;
+    const pending = this.isPending();
     if (this.valid !== this.lastValid) {
       this.lastValid = this.valid;
       this.validityChange.emit(this.valid);
@@ -587,12 +597,16 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     return [...(this.globalAsyncValidators() ?? []), ...(field.config.asyncValidators ?? [])];
   }
 
+  private isPending() {
+    return this.asyncPending.size > 0 || Object.values(this.arrayPending).some(Boolean);
+  }
+
   private hasCompletedErrors() {
     return (
       this.summary.length > 0 ||
       Object.values(this.asyncErrors).some((errors) => errors.length > 0) ||
       this.rows.some((field) => field.errors.length > 0) ||
-      Object.values(this.arrayValidity).some((valid) => !valid)
+      Object.entries(this.arrayValidity).some(([name, valid]) => !valid && !this.arrayPending[name])
     );
   }
 
@@ -600,8 +614,11 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     const fields = Object.fromEntries(
       Object.entries(this.asyncErrors).filter(([, errors]) => errors.length),
     );
-    return Object.keys(fields).length
-      ? { ultimateForm: { fields, arrays: [], summary: [] } }
+    const arrays = Object.entries(this.arrayValidity)
+      .filter(([name, valid]) => !valid && !this.arrayPending[name])
+      .map(([name]) => name);
+    return Object.keys(fields).length || arrays.length
+      ? { ultimateForm: { fields, arrays, summary: [] } }
       : null;
   }
 
