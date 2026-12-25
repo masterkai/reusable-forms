@@ -74,7 +74,10 @@ export class FormArrayField implements OnChanges, OnDestroy {
         this.rebuild(next);
       }
     }
-    if (changes['disabled']) this.syncDisabled();
+    if (changes['disabled'] || changes['readonly']) {
+      this.syncDisabled();
+      this.refresh();
+    }
   }
 
   ngOnDestroy() {
@@ -170,7 +173,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   private syncDisabled() {
     for (const item of this.items) {
       for (const field of item.fields) {
-        const disabled = this.disabled() || !!field.config.disabled;
+        const disabled = this.disabled() || this.readonly() || !!field.config.disabled;
         if (disabled && field.control.enabled) field.control.disable({ emitEvent: false });
         if (!disabled && field.control.disabled) field.control.enable({ emitEvent: false });
       }
@@ -193,7 +196,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
         if (field.errors.length || this.asyncPending.has(field)) valid = false;
       }
     }
-    const arrayRules = this.config().asyncValidators ?? [];
+    const arrayRules = this.canEdit ? (this.config().asyncValidators ?? []) : [];
     if (valid && arrayRules.length) this.startArrayAsyncValidation(arrayRules, this.values());
     else this.cancelArrayAsync();
     if (this.arrayErrors.length || this.arrayAsyncPending) valid = false;

@@ -45,12 +45,12 @@
           }
         }
       </div>
-      @if (arrayErrors.length) {
-        @for (msg of arrayErrors; track msg) {
-          <small class="error">{{ msg }}</small>
-        }
-      }
     </div>
+  }
+  @if (arrayErrors.length) {
+    @for (msg of arrayErrors; track msg) {
+      <small class="error" role="alert">{{ msg }}</small>
+    }
   }
   <button mat-stroked-button type="button" [disabled]="!canEdit || atMax" (click)="addItem()">
     {{ config().addLabel ?? '新增項目' }}

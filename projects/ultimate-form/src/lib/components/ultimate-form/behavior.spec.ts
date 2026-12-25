@@ -744,6 +744,7 @@ describe('UltimateForm', () => {
       fields: {},
       messages: ['Attendee emails must be unique.'],
     });
+    expect((hostFixture.nativeElement.textContent.match(/Attendee emails must be unique\./g) ?? []).length).toBe(1);
 
     inputs[1].value = 'two@example.com';
     inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
@@ -752,6 +753,52 @@ describe('UltimateForm', () => {
     hostFixture.detectChanges();
     expect(control.valid).toBeTrue();
     expect(control.errors).toBeNull();
+  });
+  it('cancels pending FormArray validation immediately when disabled', () => {
+    let resolveValidation!: (valid: boolean) => void;
+    const validator: AsyncValidator = {
+      errorMessage: 'This email is already registered.',
+      checkFn: () => new Promise<boolean>((resolve) => (resolveValidation = resolve)),
+    };
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          initialItems: [{ email: 'pending@example.com' }],
+          itemFields: [{ name: 'email', asyncValidators: [validator] }],
+        },
+      ],
+    });
+    const pending = spyOn(form.pendingChange, 'emit');
+    expect(form.validate()).toBeFalse();
+    set('disabled', true);
+    expect(form.validate()).toBeTrue();
+    expect(pending).toHaveBeenCalledWith(false);
+    resolveValidation(false);
+  });
+  it('cancels pending FormArray validation immediately when readonly', () => {
+    let resolveValidation!: (valid: boolean) => void;
+    const validator: AsyncValidator = {
+      errorMessage: 'This email is already registered.',
+      checkFn: () => new Promise<boolean>((resolve) => (resolveValidation = resolve)),
+    };
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          initialItems: [{ email: 'pending@example.com' }],
+          itemFields: [{ name: 'email', asyncValidators: [validator] }],
+        },
+      ],
+    });
+    const pending = spyOn(form.pendingChange, 'emit');
+    expect(form.validate()).toBeFalse();
+    set('readonly', true);
+    expect(form.validate()).toBeTrue();
+    expect(pending).toHaveBeenCalledWith(false);
+    resolveValidation(false);
   });
   it('syncs UltimateForm validity, errors, dirty and touched through formControlName', async () => {
     const hostFixture = TestBed.createComponent(CvaHost);
