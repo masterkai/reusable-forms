@@ -237,6 +237,17 @@ export class App {
       { nonNullable: true },
     ),
   });
+  readonly asyncDemoFields: FieldConfig[] = [
+    {
+      name: 'username',
+      displayName: '使用者名稱',
+      hint: '輸入 admin 會模擬帳號已被使用。',
+      asyncValidators: [this.nameAvailabilityValidator],
+    },
+  ];
+  readonly asyncDemoForm = new FormGroup({
+    profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+  });
   arrayDemoSubmitted = false;
   arrayDemoValid = true;
   genericSubmittedValue?: FormValues;
@@ -246,6 +257,7 @@ export class App {
   activity = false;
   workshop = false;
   arrayDemo = false;
+  asyncDemo = false;
 
   protected submitted = false;
 
@@ -253,25 +265,36 @@ export class App {
     this.activity = false;
     this.workshop = false;
     this.arrayDemo = false;
+    this.asyncDemo = false;
   }
 
   showWorkshop() {
     this.activity = false;
     this.workshop = true;
     this.arrayDemo = false;
+    this.asyncDemo = false;
   }
 
   showArrayDemo() {
     this.activity = false;
     this.workshop = false;
     this.arrayDemo = true;
+    this.asyncDemo = false;
     this.arrayDemoSubmitted = false;
+  }
+
+  showAsyncDemo() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = false;
+    this.asyncDemo = true;
   }
 
   showActivity() {
     this.activity = true;
     this.workshop = false;
     this.arrayDemo = false;
+    this.asyncDemo = false;
     this.submitted = false;
   }
 

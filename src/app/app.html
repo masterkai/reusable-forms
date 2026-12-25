@@ -2,13 +2,14 @@
   <strong>形外製作所 <small>OUTFORM STUDIO</small></strong>
   <nav>
     <span>2027 春季課程</span>
-    <button mat-button [attr.aria-pressed]="!activity && !workshop && !arrayDemo" (click)="showGeneric()">獨立表單</button>
+    <button mat-button [attr.aria-pressed]="!activity && !workshop && !arrayDemo && !asyncDemo" (click)="showGeneric()">獨立表單</button>
     <button mat-button [attr.aria-pressed]="workshop" (click)="showWorkshop()">設計工作坊</button>
     <button mat-button [attr.aria-pressed]="arrayDemo" (click)="showArrayDemo()">FormArray Demo</button>
+    <button mat-button [attr.aria-pressed]="asyncDemo" (click)="showAsyncDemo()">Async Validator</button>
     <button mat-button [attr.aria-pressed]="activity" (click)="showActivity()">活動編輯</button>
   </nav>
 </header>
-<main [class.workshop-main]="workshop || arrayDemo">
+<main [class.workshop-main]="workshop || arrayDemo || asyncDemo">
   @if (activity) {
     <h1>活動編輯</h1>
     @defer (on immediate) {
@@ -44,6 +45,31 @@
         <summary>查看 formControlName 的值</summary>
         <pre>{{ arrayDemoForm.value | json }}</pre>
       </details>
+    </div>
+  } @else if (asyncDemo) {
+    <div class="workshop-hero">
+      <span class="eyebrow">ANGULAR FORMS / ASYNC</span>
+      <h1>外層 FormGroup 狀態</h1>
+      <p>輸入使用者名稱，觀察 NG_ASYNC_VALIDATORS 如何同步 pending、valid、invalid 與 errors。</p>
+    </div>
+    <div class="array-demo-card async-demo-card">
+      <div [formGroup]="asyncDemoForm">
+        <app-ultimate-form
+          formControlName="profile"
+          [fields]="asyncDemoFields"
+          [isButtonVisible]="false"
+          [isDisplayNameVisible]="true"
+          [validateOn]="validateOn.Change"
+        />
+      </div>
+      <div class="async-status-grid" aria-live="polite">
+        <div><span>FormGroup status</span><strong>{{ asyncDemoForm.status }}</strong></div>
+        <div><span>pending</span><strong>{{ asyncDemoForm.pending }}</strong></div>
+        <div><span>valid</span><strong>{{ asyncDemoForm.valid }}</strong></div>
+        <div><span>invalid</span><strong>{{ asyncDemoForm.invalid }}</strong></div>
+      </div>
+      <p class="async-errors-title">profile.errors</p>
+      <pre class="async-demo-errors">{{ asyncDemoForm.controls.profile.errors | json }}</pre>
     </div>
   } @else if (workshop) {
     <div class="workshop-hero">

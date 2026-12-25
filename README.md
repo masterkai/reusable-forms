@@ -176,6 +176,7 @@ export interface FieldConfig {
   placeholder?: string;
   rows?: number;
   validators?: Validator[];
+  asyncValidators?: AsyncValidator[];
   layout?: FieldLayout;
   choiceLayout?: ChoiceLayout;
 }
@@ -198,6 +199,13 @@ export interface FormArrayConfig {
 
 export interface Validator {
   checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
+
+export type AsyncValidationResult = boolean | Promise<boolean> | Observable<boolean>;
+
+export interface AsyncValidator {
+  checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
   errorMessage: string;
 }
 
@@ -231,7 +239,7 @@ export enum ValidateOn {
 | arrays | `FormArrayConfig[]` | 可重複的 item 表單；每個 item 使用同一組 `itemFields` |
 | flexDirection、containerWidth、gapBetweenFields | 預設 column、100%、16px。row 可換行 |
 | initialValues、submitLabel | 預設 {}、Submit。null 轉為空值 |
-| globalValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |
+| globalValidators、globalAsyncValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |
 | readonly、disabled、submitting | 預設 false。任一為真即禁止提交，submitting 僅鎖定送出 |
 
 `UltimateForm` implements `ControlValueAccessor`，因此可以直接放入 Angular Reactive Form：
@@ -239,6 +247,45 @@ export enum ValidateOn {
 ```html
 <app-ultimate-form formControlName="profile" [sections]="sections" ... />
 ```
+
+### NG_ASYNC_VALIDATORS 與外層 FormGroup
+
+`UltimateForm` 同時註冊 Angular 的 `NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS`。放在外層 `FormGroup` 的 `formControlName` 下，外層就會同步 `pending`、`valid`、`invalid` 與 `errors`。
+
+```ts
+import { FormControl, FormGroup } from '@angular/forms';
+import { AsyncValidator, FieldConfig, FormValues } from 'ultimate-form';
+
+const usernameAvailable: AsyncValidator = {
+  errorMessage: '這個使用者名稱已被使用。',
+  checkFn: async (value) => {
+    const response = await fetch(`/api/users/available?name=${encodeURIComponent(value)}`);
+    return response.ok && (await response.json()).available === true;
+  },
+};
+
+const fields: FieldConfig[] = [{ name: 'username', asyncValidators: [usernameAvailable] }];
+const form = new FormGroup({
+  profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+});
+```
+
+```html
+<div [formGroup]="form">
+  <app-ultimate-form
+    formControlName="profile"
+    [fields]="fields"
+    [isButtonVisible]="false"
+    [isDisplayNameVisible]="true"
+    [validateOn]="validateOn.Change"
+  />
+</div>
+<p>FormGroup: {{ form.status }}</p>
+<p>Pending: {{ form.pending }}</p>
+<pre>{{ form.controls.profile.errors | json }}</pre>
+```
+
+`AsyncValidator.checkFn` 可回傳 `Promise<boolean>` 或 `Observable<boolean>`，回傳 `true` 表示通過。非同步驗證期間 `form.pending` 為 `true`；完成後會變成 `VALID` 或 `INVALID`。錯誤放在 `form.controls.profile.errors?.ultimateForm`，因為 Angular 會將子控制項錯誤保留在該控制項上，而 `FormGroup` 負責聚合狀態。
 
 `FormArrayConfig` 提供可重複的 item 表單：
 
@@ -259,6 +306,7 @@ arrays: FormArrayConfig[] = [{
 - `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
 - `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
 - `validityChange: boolean` 初次計算及整體有效性改變時通知。`dirtyChange: boolean` 只在首次編輯變為 true 及重設回 false 時通知。
+- `pendingChange: boolean` 在 async validator 開始或完成時通知。
 
 | 方法 | 用法 |
 | --- | --- |
@@ -287,4 +335,4 @@ npm run test:browser
 
 瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
-後續可擴充遠端 autocomplete、檔案上傳、async validator 與私有 npm 發布。FormArray 與 CVA 已支援。
+後續可擴充遠端 autocomplete、檔案上傳與私有 npm 發布。FormArray、CVA、`NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS` 已支援。

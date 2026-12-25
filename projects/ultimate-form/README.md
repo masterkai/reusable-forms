@@ -46,6 +46,32 @@ export class ProfileExample {
 
 UltimateForm 同時實作 `ControlValueAccessor`，可直接搭配 `formControlName`。`arrays` input 使用 `FormArrayConfig[]` 建立可新增/移除的重複 item，每個 item 使用 Angular `FormArray<FormGroup>`，提交值形狀為 `FormValues[]`。
 
+元件也註冊 Angular `NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS`。使用 `formControlName` 放入外層 `FormGroup` 後，外層會同步 `pending`、`valid`、`invalid` 與 `errors`：
+
+```ts
+const usernameAvailable: AsyncValidator = {
+  errorMessage: '使用者名稱已被使用。',
+  checkFn: async (value) => value !== 'admin',
+};
+
+fields = [{ name: 'username', asyncValidators: [usernameAvailable] }];
+form = new FormGroup({
+  profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+});
+```
+
+```html
+<div [formGroup]="form">
+  <app-ultimate-form formControlName="profile" [fields]="fields"
+    [isButtonVisible]="false" [isDisplayNameVisible]="true"
+    [validateOn]="validateOn.Change" />
+</div>
+<span>{{ form.status }} / pending={{ form.pending }}</span>
+<pre>{{ form.controls.profile.errors | json }}</pre>
+```
+
+`AsyncValidator.checkFn` 可回傳 `Promise<boolean>` 或 `Observable<boolean>`。驗證期間外層控制項為 `PENDING`，完成後依結果變為 `VALID` 或 `INVALID`；錯誤會放在 `form.controls.profile.errors?.ultimateForm`。
+
 Radio 與 checkbox 的 `choiceLayout.variant` 支援 `default`、`card`、`chip` 三種樣式。`card` 和 `chip` 仍使用原生 input，並支援 `columns`、`gap`、`description` 和 `caption`。
 
 ## 公開型別
@@ -90,6 +116,7 @@ export interface FieldConfig {
   placeholder?: string;
   rows?: number;
   validators?: Validator[];
+  asyncValidators?: AsyncValidator[];
   layout?: FieldLayout;
   choiceLayout?: ChoiceLayout;
 }
@@ -112,6 +139,13 @@ export interface FormArrayConfig {
 
 export interface Validator {
   checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
+
+export type AsyncValidationResult = boolean | Promise<boolean> | Observable<boolean>;
+
+export interface AsyncValidator {
+  checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
   errorMessage: string;
 }
 
