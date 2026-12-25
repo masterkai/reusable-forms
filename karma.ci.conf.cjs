@@ -14,7 +14,9 @@ module.exports = function configureKarma(config) {
     customLaunchers: {
       ChromeHeadlessCI: {
         base: 'ChromeHeadless',
-        flags: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+        // Explicitly select unified headless mode for current Chrome for
+        // Testing builds, especially on the macOS arm64 GitHub runner.
+        flags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
       },
     },
   });
