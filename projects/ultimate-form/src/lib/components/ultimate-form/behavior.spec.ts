@@ -9,6 +9,7 @@ import { MatRadioButtonHarness } from '@angular/material/radio/testing';
 import {
   UltimateForm,
   AsyncValidator,
+  ArrayAsyncValidator,
   FieldConfig,
   FormArrayConfig,
   FormValues,
@@ -119,6 +120,48 @@ class ArrayAsyncCvaHost {
   readonly form = new FormGroup({
     registration: new FormControl<FormValues>(
       { attendees: [{ email: '' }] },
+      { nonNullable: true },
+    ),
+  });
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="registration"
+        [arrays]="arrays"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class ArrayLevelAsyncCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly duplicateEmail: ArrayAsyncValidator = {
+    errorMessage: 'Attendee emails must be unique.',
+    checkFn: async (items) => {
+      await Promise.resolve();
+      const emails = items.map((item) => String(item['email']).trim().toLowerCase()).filter(Boolean);
+      return emails.length === new Set(emails).size;
+    },
+  };
+  readonly arrays: FormArrayConfig[] = [
+    {
+      name: 'attendees',
+      minItems: 2,
+      initialItems: [{ email: 'one@example.com' }, { email: 'two@example.com' }],
+      asyncValidators: [this.duplicateEmail],
+      itemFields: [{ name: 'email' }],
+    },
+  ];
+  readonly form = new FormGroup({
+    registration: new FormControl<FormValues>(
+      { attendees: [{ email: 'one@example.com' }, { email: 'two@example.com' }] },
       { nonNullable: true },
     ),
   });
@@ -670,6 +713,40 @@ describe('UltimateForm', () => {
 
     input.value = 'available@example.com';
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+  });
+  it('validates duplicate values across FormArray items asynchronously', async () => {
+    const hostFixture = TestBed.createComponent(ArrayLevelAsyncCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.registration;
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+
+    const inputs = (hostFixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+      '.array-item input',
+    );
+    inputs[1].value = 'one@example.com';
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.invalid).toBeTrue();
+    expect(control.errors?.['ultimateForm'].arrays).toContain('attendees');
+    expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0]).toEqual({
+      index: -1,
+      fields: {},
+      messages: ['Attendee emails must be unique.'],
+    });
+
+    inputs[1].value = 'two@example.com';
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
     hostFixture.detectChanges();
     await hostFixture.whenStable();
     hostFixture.detectChanges();

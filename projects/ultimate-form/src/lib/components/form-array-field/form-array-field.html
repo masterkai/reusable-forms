@@ -45,6 +45,11 @@
           }
         }
       </div>
+      @if (arrayErrors.length) {
+        @for (msg of arrayErrors; track msg) {
+          <small class="error">{{ msg }}</small>
+        }
+      }
     </div>
   }
   <button mat-stroked-button type="button" [disabled]="!canEdit || atMax" (click)="addItem()">

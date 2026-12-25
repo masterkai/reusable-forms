@@ -92,6 +92,29 @@ arrays: FormArrayConfig[] = [{
 }];
 ```
 
+若要驗證跨 item 規則，可在 `FormArrayConfig.asyncValidators` 接收整個 items 陣列：
+
+```ts
+arrays = [{
+  name: 'attendees',
+  asyncValidators: [{
+    errorMessage: '參加者 email 不可重複。',
+    checkFn: async (items) => {
+      const emails = items.map((item) => String(item.email).trim().toLowerCase()).filter(Boolean);
+      return emails.length === new Set(emails).size;
+    },
+  }],
+  itemFields: [{ name: 'email' }],
+}];
+```
+
+陣列層級錯誤會使用 `index: -1`，例如：
+
+```ts
+form.controls.registration.errors?.ultimateForm.arrayErrors.attendees;
+// [{ index: -1, fields: {}, messages: ['參加者 email 不可重複。'] }]
+```
+
 async 驗證完成後，外層控制項的錯誤會包含陣列名稱：
 
 ```ts
@@ -169,6 +192,7 @@ export interface FormArrayConfig {
   maxItems?: number;
   addLabel?: string;
   removeLabel?: string;
+  asyncValidators?: ArrayAsyncValidator[];
 }
 
 export interface Validator {
@@ -180,6 +204,11 @@ export type AsyncValidationResult = boolean | Promise<boolean> | Observable<bool
 
 export interface AsyncValidator {
   checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface ArrayAsyncValidator {
+  checkFn: (items: Readonly<FormValues[]>) => AsyncValidationResult;
   errorMessage: string;
 }
 

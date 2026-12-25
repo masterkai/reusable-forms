@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Field, normalize, validateField } from '../../models/field';
 import {
   AsyncValidator,
+  ArrayAsyncValidator,
   FieldConfig,
   FieldErrors,
   FormArrayConfig,
@@ -61,6 +62,10 @@ export class FormArrayField implements OnChanges, OnDestroy {
   private asyncSubscriptions = new Map<Field, Subscription>();
   private pending = false;
   private lastErrorsSignature?: string;
+  protected arrayErrors: string[] = [];
+  private arrayAsyncPending = false;
+  private arrayAsyncSnapshot?: string;
+  private arrayAsyncSubscription?: Subscription;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['config'] || changes['initialItems']) {
@@ -75,6 +80,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   ngOnDestroy() {
     this.destroyItems();
     this.cancelAllAsync();
+    this.cancelArrayAsync();
   }
 
   protected get canEdit() {
@@ -114,6 +120,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   }
 
   private rebuild(values: InputValues[]) {
+    this.cancelArrayAsync();
     this.destroyItems();
     this.formArray.clear();
     this.items = values.map((value) => this.createItem(value));
@@ -186,10 +193,16 @@ export class FormArrayField implements OnChanges, OnDestroy {
         if (field.errors.length || this.asyncPending.has(field)) valid = false;
       }
     }
+    const arrayRules = this.config().asyncValidators ?? [];
+    if (valid && arrayRules.length) this.startArrayAsyncValidation(arrayRules, this.values());
+    else this.cancelArrayAsync();
+    if (this.arrayErrors.length || this.arrayAsyncPending) valid = false;
     const nextPending = this.asyncPending.size > 0;
-    if (nextPending !== this.pending) {
-      this.pending = nextPending;
-      this.pendingChange.emit(nextPending);
+    const arrayPending = this.arrayAsyncPending;
+    const overallPending = nextPending || arrayPending;
+    if (overallPending !== this.pending) {
+      this.pending = overallPending;
+      this.pendingChange.emit(overallPending);
     }
     if (nextPending) valid = false;
     const itemErrors = this.items
@@ -202,6 +215,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
         return Object.keys(fields).length ? { index, fields } : null;
       })
       .filter((errors): errors is FormArrayItemErrors => errors !== null);
+    if (this.arrayErrors.length) itemErrors.push({ index: -1, fields: {}, messages: [...this.arrayErrors] });
     const errorsSignature = JSON.stringify(itemErrors);
     if (errorsSignature !== this.lastErrorsSignature) {
       this.lastErrorsSignature = errorsSignature;
@@ -257,6 +271,45 @@ export class FormArrayField implements OnChanges, OnDestroy {
 
   private cancelAllAsync() {
     for (const field of this.asyncSubscriptions.keys()) this.cancelAsync(field);
+  }
+
+  private startArrayAsyncValidation(rules: ArrayAsyncValidator[], items: FormValues[]) {
+    const snapshot = JSON.stringify(items);
+    if (this.arrayAsyncSnapshot === snapshot) return;
+    this.arrayAsyncSubscription?.unsubscribe();
+    this.arrayAsyncSnapshot = snapshot;
+    this.arrayAsyncPending = true;
+    this.arrayErrors = [];
+    const checks = rules.map((rule) => {
+      try {
+        const result = rule.checkFn(items);
+        const observable = isObservable(result)
+          ? result
+          : result instanceof Promise
+            ? from(result)
+            : of(result);
+        return observable.pipe(take(1), catchError(() => of(false)));
+      } catch {
+        return of(false);
+      }
+    });
+    this.arrayAsyncSubscription = forkJoin(checks).subscribe((passed) => {
+      if (this.arrayAsyncSnapshot !== snapshot) return;
+      this.arrayAsyncPending = false;
+      this.arrayAsyncSubscription = undefined;
+      this.arrayErrors = rules
+        .filter((_rule, index) => !passed[index])
+        .map((rule) => rule.errorMessage);
+      this.refresh();
+    });
+  }
+
+  private cancelArrayAsync() {
+    this.arrayAsyncSubscription?.unsubscribe();
+    this.arrayAsyncSubscription = undefined;
+    this.arrayAsyncSnapshot = undefined;
+    this.arrayAsyncPending = false;
+    this.arrayErrors = [];
   }
 
   private values(): FormValues[] {

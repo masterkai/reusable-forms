@@ -9,6 +9,7 @@ export type FieldErrors = Record<string, string[]>;
 export interface FormArrayItemErrors {
   index: number;
   fields: FieldErrors;
+  messages?: string[];
 }
 export type FormArrayErrors = Record<string, FormArrayItemErrors[]>;
 export interface FieldOption {
@@ -72,6 +73,7 @@ export interface FormArrayConfig {
   maxItems?: number;
   addLabel?: string;
   removeLabel?: string;
+  asyncValidators?: ArrayAsyncValidator[];
 }
 
 export interface Validator {
@@ -83,6 +85,11 @@ export type AsyncValidationResult = boolean | Promise<boolean> | Observable<bool
 
 export interface AsyncValidator {
   checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface ArrayAsyncValidator {
+  checkFn: (items: Readonly<FormValues[]>) => AsyncValidationResult;
   errorMessage: string;
 }
 

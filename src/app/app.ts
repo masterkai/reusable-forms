@@ -6,6 +6,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   UltimateForm,
   AsyncValidator,
+  ArrayAsyncValidator,
   FieldConfig,
   FormArrayConfig,
   FormSection,
@@ -60,6 +61,14 @@ export class App {
     checkFn: async (value) => {
       await new Promise((resolve) => setTimeout(resolve, 250));
       return String(value).trim().toLowerCase() !== 'taken@example.com';
+    },
+  };
+  readonly duplicateAttendeeEmailValidator: ArrayAsyncValidator = {
+    errorMessage: '參加者 email 不可重複。',
+    checkFn: async (items) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const emails = items.map((item) => String(item['email']).trim().toLowerCase()).filter(Boolean);
+      return emails.length === new Set(emails).size;
     },
   };
   genericSections: FormSection[] = [
@@ -225,6 +234,7 @@ export class App {
       displayName: '參加者',
       minItems: 1,
       maxItems: 4,
+      asyncValidators: [this.duplicateAttendeeEmailValidator],
       addLabel: '新增參加者',
       removeLabel: '移除參加者',
       itemFields: [
