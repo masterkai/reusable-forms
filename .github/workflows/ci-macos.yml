@@ -1,0 +1,71 @@
+name: macOS CI (diagnostic)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test on macos-15 (diagnostic)
+    runs-on: macos-15
+    # This workflow is intentionally separate from the blocking CI workflow.
+    # macOS hosted-runner acquisition can be cancelled before any step starts.
+    continue-on-error: true
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Capture test environment
+        shell: bash
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          mkdir -p test-artifacts
+          {
+            echo "Node: $(node --version)"
+            echo "npm: $(npm --version)"
+            npx ng version
+            echo "Chrome: $("$CHROME_BIN" --version)"
+          } > test-artifacts/environment.txt 2>&1
+
+      - name: Test runner portability
+        shell: bash
+        run: npm run test:runner
+
+      - name: Run Angular tests
+        shell: bash
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -o pipefail
+          npm run test:ci 2>&1 | tee test-artifacts/angular-test.log
+
+      - name: Upload test diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-diagnostics-macos-15
+          path: |
+            test-artifacts/**
+            dist/test-out/**
+            coverage/**
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 
 const { buildTestArgs, createSpawnOptions, signalsFor } = require('./test-ci.cjs');
@@ -24,4 +26,15 @@ test('registers only signals supported by each platform', () => {
   assert.deepEqual(signalsFor('win32'), ['SIGINT', 'SIGTERM']);
   assert.deepEqual(signalsFor('darwin'), ['SIGINT', 'SIGTERM', 'SIGHUP']);
   assert.deepEqual(signalsFor('linux'), ['SIGINT', 'SIGTERM', 'SIGHUP']);
+});
+
+test('keeps macOS runner acquisition outside the blocking CI workflow', () => {
+  const workflowDir = path.join(__dirname, '..', '.github', 'workflows');
+  const blockingWorkflow = fs.readFileSync(path.join(workflowDir, 'ci.yml'), 'utf8');
+  const macosWorkflow = fs.readFileSync(path.join(workflowDir, 'ci-macos.yml'), 'utf8');
+
+  assert.doesNotMatch(blockingWorkflow, /macos-15/);
+  assert.match(blockingWorkflow, /os:\s*\[ubuntu-latest, windows-latest\]/);
+  assert.match(macosWorkflow, /runs-on:\s*macos-15/);
+  assert.match(macosWorkflow, /continue-on-error:\s*true/);
 });

@@ -403,7 +403,9 @@ npm run test:browser
 
 CI 會在 Ubuntu、macOS 與 Windows 的 Node 22 matrix 上執行 `npm run test:runner` 與 `npm run test:ci`，並透過 `browser-actions/setup-chrome@v2` 安裝 stable Chrome。POSIX 使用 detached process group 清理子程序，Windows 使用 `taskkill /T /F`，lock 放在各平台的暫存目錄且依 workspace hash 隔離；因此不同 checkout 不會互相阻塞。測試失敗時會上傳每個平台的環境資訊、runner log、Angular `dist/test-out` 與 coverage artifact，方便診斷 Node、Chrome、Karma 或 esbuild 問題。
 
-macOS 15 目前設為 non-blocking diagnostic check：GitHub-hosted macOS ARM runner 在高需求或容量不足時，可能長時間 queued，甚至在尚未啟動任何 step 前被取消。這是 GitHub runner 供應問題，不代表套件測試失敗；Ubuntu 與 Windows 仍是阻擋合併的必要檢查。若需要穩定的 macOS gate，可改用 GitHub larger runner、組織內可控的 self-hosted macOS runner，或在 GitHub repository branch protection 中只要求 Ubuntu/Windows check，並將 macOS 作為合併後或定期的診斷工作。
+macOS 15 目前放在獨立的 `macOS CI (diagnostic)` workflow，不納入 blocking CI。GitHub-hosted macOS ARM runner 在高需求或容量不足時，可能長時間 queued，甚至在尚未啟動任何 step 前被取消；這種 runner acquisition timeout 即使設定 `continue-on-error`，仍可能讓同一個 workflow 顯示 failure。因此主 `CI` workflow 只保留 Ubuntu 與 Windows，避免 macOS 基礎設施問題阻擋合併；macOS workflow 仍會在 push、pull request 和手動觸發時提供診斷結果。
+
+若需要穩定的 macOS gate，可改用 GitHub larger runner、組織內可控的 self-hosted macOS runner，或在 GitHub repository branch protection 中只要求主 `CI` 的 Ubuntu/Windows checks，並將 `macOS CI (diagnostic)` 作為合併後或定期的診斷工作。
 
 瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
