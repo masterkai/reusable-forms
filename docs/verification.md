@@ -16,7 +16,7 @@
 | --- | --- |
 | `npm ci --prefer-offline --no-audit` | 成功，545 個套件。npm 提醒舊版 inflight、rimraf、glob 及未執行 @parcel/watcher、esbuild、lmdb、msgpackr-extract 安裝腳本。未修改 npm 腳本政策 |
 | `npm run build -- --configuration production` | 成功。initial 421.21 kB，預估傳輸 108.57 kB。共用表單約 360.31 kB 會在首頁渲染後立即載入，活動編輯約 55.08 kB 按需載入。初始數字不代表完整頁面傳輸量 |
-| `npm test -- --watch=false --browsers=ChromeHeadless` | Karma/Jasmine 41/41 成功 |
+| `npm run test:ci` | Karma/Jasmine App 4/4、library 51/51 成功；使用非 watch、動態 port、單一 browser concurrency 與子程序清理 |
 | `npm run test:browser -- --screenshots` | [正式建置測試](../scripts/check-demo.cjs) 以 390、768、1440 px 檢查水平溢出、Tab、Shift+Tab、Space、方向鍵、Enter、Escape、選單、日曆、失敗聚焦及成功重試。無瀏覽器錯誤 |
 | `npm ls --all` | 成功。相依樹、src、angular.json、package.json 及 lockfile 均無 PrimeNG、PrimeIcons 或 PrimeUIX |
 | `npm run lint` | 原專案缺少此 script，未執行 lint |

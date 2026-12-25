@@ -393,9 +393,13 @@ control.errors?.ultimateForm.arrayErrors.attendees;
 
 ```sh
 npm run build -- --configuration production
-npm test -- --watch=false --browsers=ChromeHeadless
+npm test
+npm run test:ci
+npm run test:watch
 npm run test:browser
 ```
+
+`npm test` 與 `npm run test:ci` 使用同一個非 watch runner：固定以 `ChromeHeadless` 執行、關閉 progress/source map、使用 `127.0.0.1` 的動態 Karma port、限制單一 browser concurrency，並以 lock 避免同一工作區重複啟動測試。runner 在正常結束、失敗或收到中斷訊號時，會清理自己建立的 Angular/esbuild 子程序，避免殘留 worker 造成下一次建置在 `Building...` 階段以 `134` 中止。`npm run test:watch` 才會啟用互動式 watch；CI 請使用 `npm ci` 後執行 `npm run test:ci`。
 
 瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
