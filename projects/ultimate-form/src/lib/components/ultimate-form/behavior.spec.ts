@@ -702,9 +702,19 @@ describe('UltimateForm', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     hostFixture.detectChanges();
     expect(control.pending).toBeTrue();
+    const itemArray = hostFixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    expect(itemArray.formArray.pending).toBeTrue();
     await hostFixture.whenStable();
     hostFixture.detectChanges();
     expect(control.invalid).toBeTrue();
+    expect(itemArray.formArray.invalid).toBeTrue();
+    expect(itemArray.formArray.at(0).get('email').errors?.['ultimateForm'].messages).toContain(
+      'This email is already registered.',
+    );
+    expect(itemArray.formArray.at(0).invalid).toBeTrue();
+    expect(itemArray.formArray.at(0).errors?.['ultimateForm'].fields.email).toContain(
+      'This email is already registered.',
+    );
     expect(control.errors?.['ultimateForm'].arrays).toContain('attendees');
     expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0].index).toBe(0);
     expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0].fields.email).toContain(
@@ -718,6 +728,10 @@ describe('UltimateForm', () => {
     hostFixture.detectChanges();
     expect(control.valid).toBeTrue();
     expect(control.errors).toBeNull();
+    expect(itemArray.formArray.valid).toBeTrue();
+    expect(itemArray.formArray.errors).toBeNull();
+    expect(itemArray.formArray.at(0).valid).toBeTrue();
+    expect(itemArray.formArray.at(0).errors).toBeNull();
   });
   it('validates duplicate values across FormArray items asynchronously', async () => {
     const hostFixture = TestBed.createComponent(ArrayLevelAsyncCvaHost);
@@ -745,6 +759,12 @@ describe('UltimateForm', () => {
       messages: ['Attendee emails must be unique.'],
     });
     expect((hostFixture.nativeElement.textContent.match(/Attendee emails must be unique\./g) ?? []).length).toBe(1);
+    const arrayField = hostFixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    expect(arrayField.formArray.invalid).toBeTrue();
+    expect(arrayField.formArray.errors?.['ultimateForm'].arrayErrors[0].index).toBe(-1);
+    expect(arrayField.formArray.errors?.['ultimateForm'].arrayErrors[0].messages).toContain(
+      'Attendee emails must be unique.',
+    );
 
     inputs[1].value = 'two@example.com';
     inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
@@ -753,6 +773,8 @@ describe('UltimateForm', () => {
     hostFixture.detectChanges();
     expect(control.valid).toBeTrue();
     expect(control.errors).toBeNull();
+    expect(arrayField.formArray.valid).toBeTrue();
+    expect(arrayField.formArray.errors).toBeNull();
   });
   it('cancels pending FormArray validation immediately when disabled', () => {
     let resolveValidation!: (valid: boolean) => void;

@@ -1,4 +1,4 @@
-import { InputValues } from 'ultimate-form';
+import { InputValues } from '../models/types';
 
 export function same(a: unknown, b: unknown) {
 	return (

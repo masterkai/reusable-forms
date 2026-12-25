@@ -350,6 +350,16 @@ control.errors?.ultimateForm.arrayErrors.attendees;
 
 陣列值改變後會取消舊結果並重新驗證。
 
+`FormArrayField.formArray` 內的原生 Angular controls 也會同步狀態：item 欄位的 `FormControl.errors`、item `FormGroup.errors`，以及整個 `FormArray.pending/invalid/errors` 都會反映目前的 async 驗證結果。
+
+```ts
+const arrayField = /* 透過 ViewChild 取得 FormArrayField */;
+arrayField.formArray.pending;
+arrayField.formArray.invalid;
+arrayField.formArray.errors?.ultimateForm.arrayErrors;
+arrayField.formArray.at(0).get('email')?.errors?.ultimateForm.messages;
+```
+
 陣列層級錯誤使用 `index: -1` 表示整個陣列：
 
 ```ts

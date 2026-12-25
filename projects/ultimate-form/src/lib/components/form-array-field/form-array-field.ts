@@ -219,6 +219,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
       })
       .filter((errors): errors is FormArrayItemErrors => errors !== null);
     if (this.arrayErrors.length) itemErrors.push({ index: -1, fields: {}, messages: [...this.arrayErrors] });
+    this.syncNativeStatus(itemErrors);
     const errorsSignature = JSON.stringify(itemErrors);
     if (errorsSignature !== this.lastErrorsSignature) {
       this.lastErrorsSignature = errorsSignature;
@@ -313,6 +314,39 @@ export class FormArrayField implements OnChanges, OnDestroy {
     this.arrayAsyncSnapshot = undefined;
     this.arrayAsyncPending = false;
     this.arrayErrors = [];
+  }
+
+  private syncNativeStatus(itemErrors: FormArrayItemErrors[]) {
+    for (const [index, item] of this.items.entries()) {
+      const itemError = itemErrors.find((errors) => errors.index === index);
+      for (const field of item.fields) {
+        const messages = itemError?.fields[field.name] ?? [];
+        field.control.setErrors(
+          messages.length ? { ultimateForm: { messages } } : null,
+          { emitEvent: false },
+        );
+        if (this.asyncPending.has(field)) field.control.markAsPending({ emitEvent: false });
+      }
+      item.group.updateValueAndValidity({ emitEvent: false });
+      item.group.setErrors(
+        itemError
+          ? {
+              ultimateForm: {
+                fields: itemError.fields,
+                ...(itemError.messages?.length ? { messages: itemError.messages } : {}),
+              },
+            }
+          : null,
+        { emitEvent: false },
+      );
+    }
+    this.formArray.updateValueAndValidity({ emitEvent: false });
+    this.formArray.setErrors(
+      itemErrors.length ? { ultimateForm: { arrayErrors: itemErrors } } : null,
+      { emitEvent: false },
+    );
+    if (this.asyncPending.size > 0 || this.arrayAsyncPending)
+      this.formArray.markAsPending({ emitEvent: false });
   }
 
   private values(): FormValues[] {

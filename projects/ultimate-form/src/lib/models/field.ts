@@ -1,7 +1,7 @@
 import { FormControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { FieldConfig, FieldOption, FormValue, MultiFieldValidator, Validator } from './types';
-import { datePattern, isNotEmptyValidator, timePattern } from 'ultimate-form';
+import { datePattern, isNotEmptyValidator, timePattern } from '../validators/validators';
 
 export function isCross(rule: Validator): rule is MultiFieldValidator {
 	return 'fieldsInvolved' in rule;

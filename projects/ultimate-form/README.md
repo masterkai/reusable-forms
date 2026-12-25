@@ -115,6 +115,15 @@ form.controls.registration.errors?.ultimateForm.arrayErrors.attendees;
 // [{ index: -1, fields: {}, messages: ['參加者 email 不可重複。'] }]
 ```
 
+`FormArrayField.formArray` 也會同步原生 Angular status 與 errors：
+
+```ts
+arrayField.formArray.pending;
+arrayField.formArray.invalid;
+arrayField.formArray.errors?.ultimateForm.arrayErrors;
+arrayField.formArray.at(0).get('email')?.errors?.ultimateForm.messages;
+```
+
 async 驗證完成後，外層控制項的錯誤會包含陣列名稱：
 
 ```ts
