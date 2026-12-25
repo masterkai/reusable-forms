@@ -6,6 +6,11 @@ export interface FormValues {
 }
 export type InputValues = Record<string, FormValue | null>;
 export type FieldErrors = Record<string, string[]>;
+export interface FormArrayItemErrors {
+  index: number;
+  fields: FieldErrors;
+}
+export type FormArrayErrors = Record<string, FormArrayItemErrors[]>;
 export interface FieldOption {
   label: string;
   value: string;

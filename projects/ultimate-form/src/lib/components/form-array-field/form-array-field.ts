@@ -2,7 +2,15 @@ import { Component, input, output, OnChanges, OnDestroy, SimpleChanges } from '@
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { Field, normalize, validateField } from '../../models/field';
-import { AsyncValidator, FieldConfig, FormArrayConfig, FormValues, InputValues } from '../../models/types';
+import {
+  AsyncValidator,
+  FieldConfig,
+  FieldErrors,
+  FormArrayConfig,
+  FormArrayItemErrors,
+  FormValues,
+  InputValues,
+} from '../../models/types';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
 import { CheckboxField } from '../checkbox-field/checkbox-field';
@@ -40,6 +48,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   valueChange = output<FormValues[]>();
   validityChange = output<boolean>();
   pendingChange = output<boolean>();
+  errorsChange = output<FormArrayItemErrors[]>();
 
   readonly formArray = new FormArray<FormGroup>([]);
   protected items: ArrayItem[] = [];
@@ -51,6 +60,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   private asyncSnapshots = new Map<Field, string>();
   private asyncSubscriptions = new Map<Field, Subscription>();
   private pending = false;
+  private lastErrorsSignature?: string;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['config'] || changes['initialItems']) {
@@ -182,6 +192,21 @@ export class FormArrayField implements OnChanges, OnDestroy {
       this.pendingChange.emit(nextPending);
     }
     if (nextPending) valid = false;
+    const itemErrors = this.items
+      .map((item, index): FormArrayItemErrors | null => {
+        const fields = Object.fromEntries(
+          item.fields
+            .filter((field) => field.errors.length)
+            .map((field) => [field.name, [...field.errors]]),
+        ) as FieldErrors;
+        return Object.keys(fields).length ? { index, fields } : null;
+      })
+      .filter((errors): errors is FormArrayItemErrors => errors !== null);
+    const errorsSignature = JSON.stringify(itemErrors);
+    if (errorsSignature !== this.lastErrorsSignature) {
+      this.lastErrorsSignature = errorsSignature;
+      this.errorsChange.emit(itemErrors);
+    }
     if (valid !== this.valid || !this.initialized) {
       this.valid = valid;
       this.validityChange.emit(valid);

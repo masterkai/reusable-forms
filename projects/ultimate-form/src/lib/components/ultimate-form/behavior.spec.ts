@@ -663,6 +663,10 @@ describe('UltimateForm', () => {
     hostFixture.detectChanges();
     expect(control.invalid).toBeTrue();
     expect(control.errors?.['ultimateForm'].arrays).toContain('attendees');
+    expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0].index).toBe(0);
+    expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0].fields.email).toContain(
+      'This email is already registered.',
+    );
 
     input.value = 'available@example.com';
     input.dispatchEvent(new Event('input', { bubbles: true }));

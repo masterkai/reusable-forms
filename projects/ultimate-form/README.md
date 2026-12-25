@@ -99,6 +99,13 @@ form.controls.registration.errors?.ultimateForm.arrays;
 // ['attendees']
 ```
 
+同一份錯誤也會保留具體的 item index、欄位名稱與訊息：
+
+```ts
+form.controls.registration.errors?.ultimateForm.arrayErrors.attendees;
+// [{ index: 0, fields: { email: ['Email 已被使用。'] } }]
+```
+
 Radio 與 checkbox 的 `choiceLayout.variant` 支援 `default`、`card`、`chip` 三種樣式。`card` 和 `chip` 仍使用原生 input，並支援 `columns`、`gap`、`description` 和 `caption`。
 
 ## 公開型別

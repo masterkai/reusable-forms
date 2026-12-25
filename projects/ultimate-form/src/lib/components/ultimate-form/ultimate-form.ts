@@ -35,6 +35,8 @@ import {
   FormValues,
   InputValues,
   FieldErrors,
+  FormArrayErrors,
+  FormArrayItemErrors,
   Validator,
   AsyncValidator,
   MultiFieldValidator,
@@ -125,6 +127,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   protected arrayValues: Record<string, FormValues[]> = {};
   protected arrayValidity: Record<string, boolean> = {};
   protected arrayPending: Record<string, boolean> = {};
+  protected arrayErrors: FormArrayErrors = {};
   protected attempted = false;
   protected valid = true;
   submitLabel = input('Submit');
@@ -196,6 +199,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
         arrays: this.arrays()
           .filter((array) => !this.arrayValidity[array.name])
           .map((array) => array.name),
+        arrayErrors: this.arrayErrors,
         summary: this.summary,
         ...(includePending && this.isPending() ? { pending: true } : {}),
       },
@@ -261,6 +265,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     for (const name of Object.keys(this.arrayValues)) if (!names.has(name)) delete this.arrayValues[name];
     for (const name of Object.keys(this.arrayValidity)) if (!names.has(name)) delete this.arrayValidity[name];
     for (const name of Object.keys(this.arrayPending)) if (!names.has(name)) delete this.arrayPending[name];
+    for (const name of Object.keys(this.arrayErrors)) if (!names.has(name)) delete this.arrayErrors[name];
   }
   private arrayInitial(array: FormArrayConfig) {
     const value = this.initialValues()[array.name] ?? this.cvaValue?.[array.name];
@@ -289,6 +294,11 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   protected arrayPendingChanged(name: string, pending: boolean) {
     this.arrayPending[name] = pending;
+    this.refresh();
+  }
+  protected arrayErrorsChanged(name: string, errors: FormArrayItemErrors[]) {
+    if (errors.length) this.arrayErrors[name] = structuredClone(errors);
+    else delete this.arrayErrors[name];
     this.refresh();
   }
   private reconcile(load: boolean) {
@@ -567,6 +577,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       valid: this.valid,
       pending,
       errors: this.rows.map((f) => [f.name, this.asyncErrors[f.name] ?? [], f.errors]),
+      arrayErrors: this.arrayErrors,
       summary: this.summary,
     });
     if (validationSignature !== this.lastValidationSignature) {
@@ -617,8 +628,8 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     const arrays = Object.entries(this.arrayValidity)
       .filter(([name, valid]) => !valid && !this.arrayPending[name])
       .map(([name]) => name);
-    return Object.keys(fields).length || arrays.length
-      ? { ultimateForm: { fields, arrays, summary: [] } }
+    return Object.keys(fields).length || arrays.length || Object.keys(this.arrayErrors).length
+      ? { ultimateForm: { fields, arrays, arrayErrors: this.arrayErrors, summary: [] } }
       : null;
   }
 

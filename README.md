@@ -326,7 +326,14 @@ const arrays: FormArrayConfig[] = [{
 }];
 ```
 
-每個 item 的 async validator 會獨立執行；任一項目等待中，外層 `UltimateForm` 與 `formControlName` 的控制項會是 `PENDING`。驗證失敗時，錯誤會同步到 `control.errors?.ultimateForm.arrays`，陣列值改變後會取消舊結果並重新驗證。
+每個 item 的 async validator 會獨立執行；任一項目等待中，外層 `UltimateForm` 與 `formControlName` 的控制項會是 `PENDING`。驗證失敗時，錯誤會同步到 `control.errors?.ultimateForm.arrays`，並提供具體 item 與欄位：
+
+```ts
+control.errors?.ultimateForm.arrayErrors.attendees;
+// [{ index: 1, fields: { email: ['這個 email 已經註冊過了。'] } }]
+```
+
+陣列值改變後會取消舊結果並重新驗證。
 
 - `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
 - `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
