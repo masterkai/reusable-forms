@@ -17,7 +17,7 @@ function buildTestArgs(extraArgs = []) {
     'test',
     ...extraArgs,
     '--watch=false',
-    '--browsers=ChromeHeadless',
+    '--browsers=ChromeHeadlessCI',
     '--progress=false',
     '--source-map=false',
     '--karma-config=karma.ci.conf.cjs',

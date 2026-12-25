@@ -11,5 +11,11 @@ module.exports = function configureKarma(config) {
     hostname: '127.0.0.1',
     port: 0,
     concurrency: 1,
+    customLaunchers: {
+      ChromeHeadlessCI: {
+        base: 'ChromeHeadless',
+        flags: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+      },
+    },
   });
 };

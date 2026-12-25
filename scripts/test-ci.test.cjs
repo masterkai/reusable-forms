@@ -8,7 +8,7 @@ test('uses a deterministic non-watch test command', () => {
 
   assert.equal(args[1], 'test');
   assert.equal(args.at(-5), '--watch=false');
-  assert.equal(args.at(-4), '--browsers=ChromeHeadless');
+  assert.equal(args.at(-4), '--browsers=ChromeHeadlessCI');
   assert.equal(args.at(-3), '--progress=false');
   assert.equal(args.at(-2), '--source-map=false');
   assert.equal(args.at(-1), '--karma-config=karma.ci.conf.cjs');

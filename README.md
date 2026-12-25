@@ -399,7 +399,7 @@ npm run test:watch
 npm run test:browser
 ```
 
-`npm test` 與 `npm run test:ci` 使用同一個非 watch runner：固定以 `ChromeHeadless` 執行、關閉 progress/source map、使用 `127.0.0.1` 的動態 Karma port、限制單一 browser concurrency，並以 lock 避免同一工作區重複啟動測試。runner 在正常結束、失敗或收到中斷訊號時，會清理自己建立的 Angular/esbuild 子程序，避免殘留 worker 造成下一次建置在 `Building...` 階段以 `134` 中止。`npm run test:watch` 才會啟用互動式 watch；CI 請使用 `npm ci` 後執行 `npm run test:ci`。
+`npm test` 與 `npm run test:ci` 使用同一個非 watch runner：固定以 `ChromeHeadlessCI` 執行（包含 Linux runner 所需的 sandbox/共享記憶體旗標）、關閉 progress/source map、使用 `127.0.0.1` 的動態 Karma port、限制單一 browser concurrency，並以 lock 避免同一工作區重複啟動測試。runner 在正常結束、失敗或收到中斷訊號時，會清理自己建立的 Angular/esbuild 子程序，避免殘留 worker 造成下一次建置在 `Building...` 階段以 `134` 中止。`npm run test:watch` 才會啟用互動式 watch；CI 請使用 `npm ci` 後執行 `npm run test:ci`。
 
 CI 會在 Ubuntu、macOS 與 Windows 的 Node 22 matrix 上執行 `npm run test:runner` 與 `npm run test:ci`，並透過 `browser-actions/setup-chrome@v2` 安裝 stable Chrome。POSIX 使用 detached process group 清理子程序，Windows 使用 `taskkill /T /F`，lock 放在各平台的暫存目錄且依 workspace hash 隔離；因此不同 checkout 不會互相阻塞。測試失敗時會上傳每個平台的環境資訊、runner log、Angular `dist/test-out` 與 coverage artifact，方便診斷 Node、Chrome、Karma 或 esbuild 問題。
 
