@@ -81,7 +81,9 @@ export class FormArrayField implements OnChanges, OnDestroy {
 
   protected removeItem(index: number) {
     if (!this.canEdit || this.items.length <= this.minItems) return;
-    this.items[index].subscriptions.forEach((subscription) => subscription.unsubscribe());
+    const item = this.items[index];
+    item.subscriptions.forEach((subscription) => subscription.unsubscribe());
+    item.fields.forEach((field) => this.cancelAsync(field));
     this.items.splice(index, 1);
     this.formArray.removeAt(index);
     this.refresh();

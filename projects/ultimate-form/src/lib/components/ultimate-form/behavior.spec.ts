@@ -615,6 +615,35 @@ describe('UltimateForm', () => {
     fixture.detectChanges();
     expect(form.validate()).toBeTrue();
   });
+  it('cleans up pending async validation when a FormArray item is removed', async () => {
+    let resolveValidation!: (valid: boolean) => void;
+    const validator: AsyncValidator = {
+      errorMessage: 'This email is already registered.',
+      checkFn: () => new Promise<boolean>((resolve) => (resolveValidation = resolve)),
+    };
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 0,
+          initialItems: [{ email: 'pending@example.com' }],
+          itemFields: [{ name: 'email', asyncValidators: [validator] }],
+        },
+      ],
+    });
+    expect(form.validate()).toBeFalse();
+
+    root.querySelector<HTMLButtonElement>('.array-item button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.array-item').length).toBe(0);
+    expect(form.validate()).toBeTrue();
+
+    resolveValidation(false);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+    expect(root.textContent).not.toContain('This email is already registered.');
+  });
   it('syncs FormArray async pending and errors through formControlName', async () => {
     const hostFixture = TestBed.createComponent(ArrayAsyncCvaHost);
     const host = hostFixture.componentInstance;
