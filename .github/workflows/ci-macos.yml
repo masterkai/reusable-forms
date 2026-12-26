@@ -1,9 +1,10 @@
 name: macOS CI (diagnostic)
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
+  schedule:
+    # Every Monday at 02:00 UTC (10:00 Asia/Taipei).
+    - cron: '0 2 * * 1'
 
 jobs:
   test:

@@ -37,4 +37,8 @@ test('keeps macOS runner acquisition outside the blocking CI workflow', () => {
   assert.match(blockingWorkflow, /os:\s*\[ubuntu-latest, windows-latest\]/);
   assert.match(macosWorkflow, /runs-on:\s*macos-15/);
   assert.match(macosWorkflow, /continue-on-error:\s*true/);
+  assert.doesNotMatch(macosWorkflow, /^(\s*)(push|pull_request):/m);
+  assert.match(macosWorkflow, /workflow_dispatch:/);
+  assert.match(macosWorkflow, /schedule:/);
+  assert.match(macosWorkflow, /cron:\s*['"]0 2 \* \* 1['"]/);
 });
