@@ -411,6 +411,8 @@ macOS 15 目前放在獨立的 `macOS CI (diagnostic)` workflow，不納入 bloc
 
 截至 2026-12-26，主 `CI` 已在 Ubuntu 與 Windows 通過；最近一次 push 驗證確認 macOS diagnostic 不會被 push 觸發，僅保留手動與每週排程。主 CI workflow 結果可參考[此次成功執行](https://github.com/masterkai/reusable-forms/actions/runs/51897697106)。
 
+同日已將 macOS 15 ARM 的 Chrome 啟動修正為官方 `chrome-headless-shell`，並同步至 `main`（commit `4fc9cae`）。使用 `development` 的最新程式碼手動驗證時，headless shell、runner portability 與 Angular tests 均成功；可參考[此次 macOS diagnostic 成功執行](https://github.com/masterkai/reusable-forms/actions/runs/51915024389)。
+
 瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
 
 後續可擴充遠端 autocomplete、檔案上傳與私有 npm 發布。FormArray、CVA、`NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS` 已支援。
