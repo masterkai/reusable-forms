@@ -57,4 +57,8 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-"# reusable-forms" 
+"# reusable-forms"
+
+## CI 驗證紀錄
+
+截至 2026-12-26，主 `CI` workflow 使用 Ubuntu 與 Windows 的 Node 22 matrix；macOS 15 則由獨立的 `macOS CI (diagnostic)` workflow 負責，僅手動或每週排程觸發。macOS 已改用官方 `chrome-headless-shell`，最近一次手動驗證成功完成，可參考[macOS diagnostic run](https://github.com/masterkai/reusable-forms/actions/runs/51915024389)。
