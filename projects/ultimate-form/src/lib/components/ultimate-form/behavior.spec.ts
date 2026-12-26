@@ -1,0 +1,928 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatRadioButtonHarness } from '@angular/material/radio/testing';
+import {
+  UltimateForm,
+  AsyncValidator,
+  ArrayAsyncValidator,
+  FieldConfig,
+  FormArrayConfig,
+  FormValues,
+  ValidateOn,
+  optional,
+  isEmailValidator,
+  isNotEmptyValidator,
+  checkboxNotEmptyValidator,
+  fieldsMatchValidator,
+} from '../../../public-api';
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="profile"
+        [fields]="fields"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class CvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly fields: FieldConfig[] = [{ name: 'name', required: true }];
+  readonly form = new FormGroup({
+    profile: new FormControl<FormValues>({ name: '' }, { nonNullable: true }),
+  });
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="profile"
+        [fields]="fields"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class AsyncCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly fields: FieldConfig[] = [
+    {
+      name: 'username',
+      asyncValidators: [
+        {
+          errorMessage: 'This username is already taken.',
+          checkFn: async (value) => {
+            await Promise.resolve();
+            return value !== 'taken';
+          },
+        },
+      ],
+    },
+  ];
+  readonly form = new FormGroup({
+    profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+  });
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="registration"
+        [arrays]="arrays"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class ArrayAsyncCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly arrays: FormArrayConfig[] = [
+    {
+      name: 'attendees',
+      minItems: 1,
+      itemFields: [
+        {
+          name: 'email',
+          asyncValidators: [
+            {
+              errorMessage: 'This email is already registered.',
+              checkFn: async (value) => {
+                await Promise.resolve();
+                return value !== 'taken@example.com';
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ];
+  readonly form = new FormGroup({
+    registration: new FormControl<FormValues>(
+      { attendees: [{ email: '' }] },
+      { nonNullable: true },
+    ),
+  });
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="registration"
+        [arrays]="arrays"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class ArrayLevelAsyncCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly duplicateEmail: ArrayAsyncValidator = {
+    errorMessage: 'Attendee emails must be unique.',
+    checkFn: async (items) => {
+      await Promise.resolve();
+      const emails = items.map((item) => String(item['email']).trim().toLowerCase()).filter(Boolean);
+      return emails.length === new Set(emails).size;
+    },
+  };
+  readonly arrays: FormArrayConfig[] = [
+    {
+      name: 'attendees',
+      minItems: 2,
+      initialItems: [{ email: 'one@example.com' }, { email: 'two@example.com' }],
+      asyncValidators: [this.duplicateEmail],
+      itemFields: [{ name: 'email' }],
+    },
+  ];
+  readonly form = new FormGroup({
+    registration: new FormControl<FormValues>(
+      { attendees: [{ email: 'one@example.com' }, { email: 'two@example.com' }] },
+      { nonNullable: true },
+    ),
+  });
+}
+
+describe('UltimateForm', () => {
+  let fixture: ComponentFixture<UltimateForm>, form: UltimateForm, root: HTMLElement;
+  function setup(fields: (FieldConfig | string)[], extra: Record<string, unknown> = {}) {
+    fixture = TestBed.createComponent(UltimateForm);
+    form = fixture.componentInstance;
+    root = fixture.nativeElement;
+    for (const [k, v] of Object.entries({
+      fields,
+      isButtonVisible: true,
+      isDisplayNameVisible: true,
+      validateOn: ValidateOn.Change,
+      ...extra,
+    }))
+      fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    return TestbedHarnessEnvironment.loader(fixture);
+  }
+  function set(key: string, value: unknown) {
+    fixture.componentRef.setInput(key, value);
+    fixture.detectChanges();
+  }
+  function type(value: string, i = 0) {
+    const input = root.querySelectorAll('input')[i];
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+  it('T02 strings, zero, decimals, empty values and select alias', async () => {
+    const loader = setup(
+      ['text', 'password', 'number', 'radio', 'checkbox', 'select', 'dropdown'].map((type) => ({
+        name: type,
+        type,
+        options: ['A'],
+      })),
+    );
+    expect(form.getValues()).toEqual({
+      text: '',
+      password: '',
+      number: '',
+      radio: '',
+      checkbox: [],
+      select: '',
+      dropdown: '',
+    });
+    type('Ada');
+    type(' p ', 1);
+    type('0', 2);
+    expect(form.getValues()['number']).toBe('0');
+    type('0.5', 2);
+    await (await loader.getHarness(MatRadioButtonHarness)).check();
+    await (await loader.getHarness(MatCheckboxHarness)).check();
+    for (const s of await loader.getAllHarnesses(MatSelectHarness)) {
+      await s.open();
+      await s.clickOptions({ text: 'A' });
+    }
+    expect(form.getValues()).toEqual({
+      text: 'Ada',
+      password: ' p ',
+      number: '0.5',
+      radio: 'A',
+      checkbox: ['A'],
+      select: 'A',
+      dropdown: 'A',
+    });
+  });
+  it('T03 codes, disabled options and ordered unique selection', async () => {
+    const loader = setup([
+      {
+        name: 'a',
+        type: 'checkbox',
+        options: ['x', 'y', 'z'].map((value) => ({
+          value,
+          label: 'same',
+          disabled: value === 'z',
+        })),
+      },
+    ]);
+    const boxes = await loader.getAllHarnesses(MatCheckboxHarness);
+    expect(await boxes[2].isDisabled()).toBeTrue();
+    await boxes[1].check();
+    await boxes[0].check();
+    expect(form.getValues()['a']).toEqual(['x', 'y']);
+    form.patchValues({ a: ['y', 'x', 'x'] });
+    expect(form.getValues()['a']).toEqual(['x', 'y']);
+  });
+  it('T04 optional blanks, required whitespace and empty arrays', () => {
+    setup([{ name: 'email', validators: [optional(isEmailValidator)] }, 'place']);
+    type('  ');
+    expect(form.submitForm()).toBeTrue();
+    type('abc');
+    expect(form.validate()).toBeFalse();
+    set('fields', [
+      { name: 'a', required: true },
+      { name: 'b', type: 'checkbox', required: true },
+    ]);
+    form.setValues({ a: '  ', b: [] });
+    expect(form.submitForm()).toBeFalse();
+    form.patchValues({ a: '0' });
+    expect(form.validate()).toBeFalse();
+    form.patchValues({ b: ['ok'] });
+    expect(form.submitForm()).toBeTrue();
+  });
+  it('T05 independent global, field, checkbox and cross errors', () => {
+    setup(
+      [
+        'a',
+        { name: 'b', validators: [isEmailValidator] },
+        { name: 'c', type: 'checkbox', validators: [checkboxNotEmptyValidator] },
+      ],
+      {
+        globalValidators: [isNotEmptyValidator],
+        multiFieldValidators: [fieldsMatchValidator({ name: 'a' }, { name: 'b' })],
+      },
+    );
+    type('wrong');
+    form.validate();
+    fixture.detectChanges();
+    for (const msg of ['cannot be empty', 'Email', 'must match', 'one option'])
+      expect(root.textContent).toContain(msg);
+    type('wrong', 1);
+    expect(root.textContent).not.toContain('must match');
+    expect(root.textContent).toContain('Email');
+  });
+  it('T06 Submit, Change, external control and single native submit', () => {
+    setup([{ name: 'a', required: true }], { validateOn: ValidateOn.Submit });
+    const send = spyOn(form.submit, 'emit');
+    type(' ');
+    expect(root.textContent).not.toContain('必填');
+    root.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('必填');
+    type('ok');
+    root.querySelector('form')!.requestSubmit();
+    expect(send).toHaveBeenCalledTimes(1);
+    set('isButtonVisible', false);
+    root.querySelector('form')!.requestSubmit();
+    expect(send).toHaveBeenCalledTimes(1);
+    form.reset();
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('必填');
+    expect(form.validate()).toBeFalse();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('必填');
+    form.reset();
+    set('validateOn', ValidateOn.Change);
+    root.querySelector('input')!.focus();
+    root.querySelector('input')!.blur();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('必填');
+  });
+  it('T07 late records, null, batch events, dirty and baseline', () => {
+    setup([], { initialValues: { a: 'early' } });
+    set('fields', ['a', { name: 'b', required: true }]);
+    expect(form.getValues()['a']).toBe('early');
+    const edits = spyOn(form.valueChange, 'emit'),
+      dirty = spyOn(form.dirtyChange, 'emit'),
+      valid = spyOn(form.validityChange, 'emit');
+    set('initialValues', { a: null, b: 'late' });
+    expect(form.getValues()).toEqual({ a: '', b: 'late' });
+    form.setValues({ a: 'one' });
+    expect(edits).not.toHaveBeenCalled();
+    expect(form.getValues()['b']).toBe('');
+    form.patchValues({ a: 'two', b: 'three' }, { emitEvent: true });
+    form.patchValues({ b: 'three' }, { emitEvent: true });
+    expect(edits).toHaveBeenCalledTimes(1);
+    expect(dirty).not.toHaveBeenCalled();
+    type('user');
+    form.reset();
+    expect(form.getValues()['b']).toBe('late');
+    form.reset({ a: 'new' });
+    form.patchValues({ a: null });
+    form.reset();
+    expect(form.getValues()['a']).toBe('new');
+    expect(dirty.calls.allArgs()).toEqual([[true], [false]]);
+    expect(valid.calls.allArgs()).toEqual([[true], [false], [true], [false]]);
+  });
+  it('T08 preserves edits across reorder, initial replay and remount', () => {
+    setup(['x', 'y'], { initialValues: { x: 'old' } });
+    const edits = spyOn(form.valueChange, 'emit');
+    type('user');
+    set('fields', ['y', 'x']);
+    set('initialValues', { x: 'old' });
+    set('initialValues', { x: 'new' });
+    expect(form.getValues()['x']).toBe('user');
+    set('fields', ['y']);
+    set('fields', ['x', 'y']);
+    expect(form.getValues()['x']).toBe('');
+    type('once');
+    expect(edits).toHaveBeenCalledTimes(2);
+  });
+  it('T09 visibility, locks, conditional required and paused cross rules', () => {
+    setup(
+      [
+        'mode',
+        { name: 'id', type: 'radio', readonly: true, required: true, options: ['X'] },
+        { name: 'off', disabled: true, required: true },
+        { name: 'url', visibleWhen: (v) => v['mode'] === 'on', requiredWhen: () => true },
+      ],
+      { multiFieldValidators: [fieldsMatchValidator({ name: 'off' }, { name: 'url' })] },
+    );
+    expect(root.querySelector('mat-radio-group')).toBeNull();
+    expect(form.validate()).toBeTrue();
+    form.patchValues({ mode: 'on' });
+    expect(form.validate()).toBeFalse();
+    form.patchValues({ url: 'url', mode: 'off' });
+    expect(form.getValues()['url']).toBe('url');
+    expect(form.getSubmitValues()).toEqual({ mode: 'off', id: '' });
+    set('readonly', true);
+    expect(form.submitForm()).toBeFalse();
+    set('disabled', true);
+    expect(form.getSubmitValues()).toEqual({});
+  });
+  it('T10 independent radios and defensive snapshots', async () => {
+    const fields = [
+      { name: 'x', type: 'radio', options: ['yes'] },
+      { name: 'y', type: 'checkbox', options: ['yes'] },
+    ];
+    const a = setup(fields),
+      first = form,
+      firstRoot = root;
+    const b = setup(fields);
+    root.after(firstRoot);
+    for (const loader of [a, b]) await (await loader.getHarness(MatRadioButtonHarness)).check();
+    expect(await (await a.getHarness(MatRadioButtonHarness)).isChecked()).toBeTrue();
+    expect(first.getValues()['x']).toBe('yes');
+    form.valueChange.subscribe((values: FormValues) => (values['y'] as string[]).push('no'));
+    await (await b.getHarness(MatCheckboxHarness)).check();
+    (form.getValues()['y'] as string[]).push('no');
+    expect(form.getSubmitValues()['y']).toEqual(['yes']);
+  });
+  it('T11 server summary, actual changes, focus and request lock', () => {
+    setup(['a', 'b', { name: 'c', readonly: true }]);
+    form.setServerErrors({ b: ['conflict'], unknown: ['unknown'], c: ['locked'] });
+    fixture.detectChanges();
+    expect(root.querySelector('.summary')?.textContent).toContain('locked');
+    form.patchValues({ b: '', a: 'new' });
+    expect(form.submitForm()).toBeFalse();
+    expect(document.activeElement).toBe(root.querySelectorAll('input')[1]);
+    type('fixed', 1);
+    expect(root.textContent).not.toContain('conflict');
+    expect(form.validate()).toBeFalse();
+    form.setServerErrors({});
+    set('submitting', true);
+    expect(form.submitForm()).toBeFalse();
+    set('submitting', false);
+    expect(form.submitForm()).toBeTrue();
+  });
+  it('T14 missing code, option relabel and retained value', async () => {
+    setup([{ name: 'code', type: 'select' }], { initialValues: { code: 'A' } });
+    expect(root.textContent).toContain('未包含');
+    set('fields', [{ name: 'code', type: 'select', options: [{ value: 'A', label: 'updated' }] }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.getValues()['code']).toBe('A');
+    expect(root.textContent).toContain('updated');
+  });
+  for (const fields of [
+    ['x', 'x'],
+    [' '],
+    ['constructor'],
+    ['prototype'],
+    ['__proto__'],
+    [{ name: 'x', type: 'bad' }],
+    [{ name: 'x', options: ['a', 'a'] }],
+  ]) {
+    it('T14 rejects ' + JSON.stringify(fields), () =>
+      expect(() => setup(fields)).toThrowError(/name|unsupported|duplicate/),
+    );
+  }
+  it('T14 missing cross key', () =>
+    expect(() =>
+      setup(['a'], {
+        multiFieldValidators: [fieldsMatchValidator({ name: 'a' }, { name: 'missing' })],
+      }),
+    ).toThrowError(/missing/));
+
+  it('T09 readonly choice controls cannot take keyboard input, and removed focus returns', async () => {
+    setup(
+      [
+        'focus',
+        'other',
+        ...['select', 'checkbox', 'radio'].map((type) => ({
+          name: type,
+          type,
+          readonly: true,
+          options: ['A'],
+        })),
+      ],
+      { isDisplayNameVisible: false, initialValues: { radio: 'A', checkbox: ['A'], select: 'A' } },
+    );
+    expect(root.querySelector('mat-select,mat-checkbox,mat-radio-button')).toBeNull();
+    const input = root.querySelector('input')!;
+    input.focus();
+    expect(input.getAttribute('aria-label')).toBe('focus');
+    set('fields', ['other']);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('input'));
+  });
+  it('T07 emits initial validity once, then only transitions', () => {
+    fixture = TestBed.createComponent(UltimateForm);
+    form = fixture.componentInstance;
+    const emit = spyOn(form.validityChange, 'emit');
+    for (const [k, v] of Object.entries({
+      fields: [{ name: 'x', required: true }],
+      isButtonVisible: false,
+      isDisplayNameVisible: false,
+      validateOn: ValidateOn.Submit,
+    }))
+      fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    form.patchValues({ x: 'A' });
+    form.patchValues({ x: 'B' });
+    form.validate();
+    form.reset();
+    expect(emit.calls.allArgs()).toEqual([[false], [true], [false]]);
+  });
+  it('supports sections and responsive field spans', () => {
+    setup([], {
+      sections: [
+        {
+          id: 'contact',
+          title: 'Contact',
+          description: 'Details',
+          fields: [
+            { name: 'name', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
+            { name: 'email', layout: { colSpan: 12 } },
+          ],
+        },
+      ],
+    });
+    expect(root.querySelectorAll('.form-section').length).toBe(1);
+    expect(root.textContent).toContain('Contact');
+    expect(root.textContent).toContain('Details');
+    const shells = root.querySelectorAll<HTMLElement>('.field-shell');
+    expect(shells[0].style.getPropertyValue('--field-span-mobile')).toBe('12');
+    expect(shells[0].style.getPropertyValue('--field-span-desktop')).toBe('6');
+    expect(form.getValues()).toEqual({ name: '', email: '' });
+  });
+  it('keeps focus on the edited field in sections mode', () => {
+    setup([], {
+      sections: [
+        {
+          id: 'contact',
+          fields: ['first', 'second'],
+        },
+      ],
+    });
+    const inputs = root.querySelectorAll<HTMLInputElement>('input');
+    inputs[1].focus();
+    inputs[1].value = 'A';
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(inputs[1]);
+  });
+  it('renders card and chip choice variants with accessible native controls', () => {
+    setup([], {
+      sections: [
+        {
+          id: 'choices',
+          fields: [
+            {
+              name: 'session',
+              type: 'radio',
+              choiceLayout: { variant: 'card', columns: { mobile: 1, desktop: 2 } },
+              options: [{ value: 'a', label: 'A', description: 'First option' }],
+            },
+            {
+              name: 'topics',
+              type: 'checkbox',
+              choiceLayout: { variant: 'chip' },
+              options: ['Design'],
+            },
+          ],
+        },
+      ],
+    });
+    expect(root.querySelector('.choice-card-list')).not.toBeNull();
+    expect(root.querySelector('.choice-chip-list')).not.toBeNull();
+    const radio = root.querySelector<HTMLInputElement>('.choice-card-list input[type="radio"]')!;
+    radio.click();
+    fixture.detectChanges();
+    expect(form.getValues()['session']).toBe('a');
+    expect(radio.checked).toBeTrue();
+    const checkbox = root.querySelector<HTMLInputElement>('.choice-chip-list input[type="checkbox"]')!;
+    checkbox.click();
+    fixture.detectChanges();
+    expect(form.getValues()['topics']).toEqual(['Design']);
+    expect(checkbox.checked).toBeTrue();
+  });
+  it('supports ControlValueAccessor values and repeatable FormArray items', () => {
+    setup(['name'], {
+      arrays: [
+        {
+          name: 'attendees',
+          displayName: '參加者',
+          minItems: 1,
+          itemFields: [{ name: 'fullName', required: true }],
+        },
+      ],
+    });
+    const cvaChange = jasmine.createSpy('cvaChange');
+    form.registerOnChange(cvaChange);
+    form.writeValue({ name: 'Ada', attendees: [{ fullName: 'Grace' }] });
+    fixture.detectChanges();
+    expect(form.getValues()).toEqual({ name: 'Ada', attendees: [{ fullName: 'Grace' }] });
+    expect(root.querySelectorAll('.array-item').length).toBe(1);
+    root.querySelector<HTMLButtonElement>('.form-array button:last-child')!.click();
+    fixture.detectChanges();
+    expect(form.getValues()['attendees']).toEqual([
+      { fullName: 'Grace' },
+      { fullName: '' },
+    ]);
+    expect(cvaChange).toHaveBeenCalled();
+  });
+  it('enforces FormArray min/max items and validates each item', () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          maxItems: 2,
+          itemFields: [{ name: 'name', required: true }],
+        },
+      ],
+    });
+    const add = () => root.querySelector<HTMLButtonElement>('.form-array > button')!;
+    const remove = () => root.querySelector<HTMLButtonElement>('.array-item button');
+    expect(root.querySelectorAll('.array-item').length).toBe(1);
+    expect(remove()).toBeNull();
+    expect(add().disabled).toBeFalse();
+    expect(form.validate()).toBeFalse();
+    const first = root.querySelector<HTMLInputElement>('.array-item input')!;
+    first.value = 'Ada';
+    first.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+    add().click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.array-item').length).toBe(2);
+    const array = fixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    expect(array.config().maxItems).toBe(2);
+    expect(array.items.length).toBe(2);
+    expect(array.atMax).toBeTrue();
+    expect(add().disabled).toBeTrue();
+    expect(remove()?.disabled).toBeFalse();
+  });
+  it('validates FormArray item fields asynchronously', async () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          itemFields: [
+            {
+              name: 'email',
+              asyncValidators: [
+                {
+                  errorMessage: 'This email is already registered.',
+                  checkFn: async (value: unknown) => {
+                    await Promise.resolve();
+                    return value !== 'taken@example.com';
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+
+    const input = root.querySelector<HTMLInputElement>('.array-item input')!;
+    input.value = 'taken@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+    expect(root.textContent).toContain('This email is already registered.');
+
+    input.value = 'available@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+  });
+  it('cleans up pending async validation when a FormArray item is removed', async () => {
+    let resolveValidation!: (valid: boolean) => void;
+    const validator: AsyncValidator = {
+      errorMessage: 'This email is already registered.',
+      checkFn: () => new Promise<boolean>((resolve) => (resolveValidation = resolve)),
+    };
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 0,
+          initialItems: [{ email: 'pending@example.com' }],
+          itemFields: [{ name: 'email', asyncValidators: [validator] }],
+        },
+      ],
+    });
+    expect(form.validate()).toBeFalse();
+
+    root.querySelector<HTMLButtonElement>('.array-item button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.array-item').length).toBe(0);
+    expect(form.validate()).toBeTrue();
+
+    resolveValidation(false);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+    expect(root.textContent).not.toContain('This email is already registered.');
+  });
+  it('syncs FormArray async pending and errors through formControlName', async () => {
+    const hostFixture = TestBed.createComponent(ArrayAsyncCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.registration;
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+
+    const input = (hostFixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.array-item input')!;
+    input.value = 'taken@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+    const itemArray = hostFixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    expect(itemArray.formArray.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.invalid).toBeTrue();
+    expect(itemArray.formArray.invalid).toBeTrue();
+    expect(itemArray.formArray.at(0).get('email').errors?.['ultimateForm'].messages).toContain(
+      'This email is already registered.',
+    );
+    expect(itemArray.formArray.at(0).invalid).toBeTrue();
+    expect(itemArray.formArray.at(0).errors?.['ultimateForm'].fields.email).toContain(
+      'This email is already registered.',
+    );
+    expect(control.errors?.['ultimateForm'].arrays).toContain('attendees');
+    expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0].index).toBe(0);
+    expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0].fields.email).toContain(
+      'This email is already registered.',
+    );
+
+    input.value = 'available@example.com';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+    expect(itemArray.formArray.valid).toBeTrue();
+    expect(itemArray.formArray.errors).toBeNull();
+    expect(itemArray.formArray.at(0).valid).toBeTrue();
+    expect(itemArray.formArray.at(0).errors).toBeNull();
+  });
+  it('validates duplicate values across FormArray items asynchronously', async () => {
+    const hostFixture = TestBed.createComponent(ArrayLevelAsyncCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.registration;
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+
+    const inputs = (hostFixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+      '.array-item input',
+    );
+    inputs[1].value = 'one@example.com';
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.invalid).toBeTrue();
+    expect(control.errors?.['ultimateForm'].arrays).toContain('attendees');
+    expect(control.errors?.['ultimateForm'].arrayErrors.attendees[0]).toEqual({
+      index: -1,
+      fields: {},
+      messages: ['Attendee emails must be unique.'],
+    });
+    expect((hostFixture.nativeElement.textContent.match(/Attendee emails must be unique\./g) ?? []).length).toBe(1);
+    const arrayField = hostFixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    expect(arrayField.formArray.invalid).toBeTrue();
+    expect(arrayField.formArray.errors?.['ultimateForm'].arrayErrors[0].index).toBe(-1);
+    expect(arrayField.formArray.errors?.['ultimateForm'].arrayErrors[0].messages).toContain(
+      'Attendee emails must be unique.',
+    );
+
+    inputs[1].value = 'two@example.com';
+    inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+    expect(arrayField.formArray.valid).toBeTrue();
+    expect(arrayField.formArray.errors).toBeNull();
+  });
+  it('cancels pending FormArray validation immediately when disabled', () => {
+    let resolveValidation!: (valid: boolean) => void;
+    const validator: AsyncValidator = {
+      errorMessage: 'This email is already registered.',
+      checkFn: () => new Promise<boolean>((resolve) => (resolveValidation = resolve)),
+    };
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          initialItems: [{ email: 'pending@example.com' }],
+          itemFields: [{ name: 'email', asyncValidators: [validator] }],
+        },
+      ],
+    });
+    const pending = spyOn(form.pendingChange, 'emit');
+    expect(form.validate()).toBeFalse();
+    set('disabled', true);
+    expect(form.validate()).toBeTrue();
+    expect(pending).toHaveBeenCalledWith(false);
+    resolveValidation(false);
+  });
+  it('cancels pending FormArray validation immediately when readonly', () => {
+    let resolveValidation!: (valid: boolean) => void;
+    const validator: AsyncValidator = {
+      errorMessage: 'This email is already registered.',
+      checkFn: () => new Promise<boolean>((resolve) => (resolveValidation = resolve)),
+    };
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          initialItems: [{ email: 'pending@example.com' }],
+          itemFields: [{ name: 'email', asyncValidators: [validator] }],
+        },
+      ],
+    });
+    const pending = spyOn(form.pendingChange, 'emit');
+    expect(form.validate()).toBeFalse();
+    set('readonly', true);
+    expect(form.validate()).toBeTrue();
+    expect(pending).toHaveBeenCalledWith(false);
+    resolveValidation(false);
+  });
+  it('syncs UltimateForm validity, errors, dirty and touched through formControlName', async () => {
+    const hostFixture = TestBed.createComponent(CvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.profile;
+    expect(control.invalid).toBeTrue();
+    expect(control.errors?.['ultimateForm']).toBeTruthy();
+    expect(control.errors?.['ultimateForm'].fields.name).toContain('此欄位為必填');
+    expect(control.dirty).toBeFalse();
+    expect(control.touched).toBeFalse();
+
+    const hostRoot = hostFixture.nativeElement as HTMLElement;
+    const input = hostRoot.querySelector<HTMLInputElement>('input')!;
+    input.value = 'Ada';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+    expect(control.dirty).toBeTrue();
+
+    input.focus();
+    input.blur();
+    hostFixture.detectChanges();
+    expect(control.touched).toBeTrue();
+  });
+  it('syncs async validator pending, valid, invalid and errors through formControlName', async () => {
+    const hostFixture = TestBed.createComponent(AsyncCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    const control = host.form.controls.profile;
+    expect(control.pending).toBeTrue();
+
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+
+    const input = (hostFixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input')!;
+    input.value = 'taken';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.invalid).toBeTrue();
+    expect(control.pending).toBeFalse();
+    expect(control.errors?.['ultimateForm'].fields.username).toContain('This username is already taken.');
+
+    input.value = 'available';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hostFixture.detectChanges();
+    expect(control.pending).toBeTrue();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    expect(control.valid).toBeTrue();
+    expect(control.errors).toBeNull();
+  });
+  it('runs async validators and exposes pending state', async () => {
+    const available: AsyncValidator = {
+      errorMessage: 'This username is already taken.',
+      checkFn: async (value) => {
+        await Promise.resolve();
+        return value !== 'taken';
+      },
+    };
+    setup([{ name: 'username', asyncValidators: [available] }]);
+    const pending = spyOn(form.pendingChange, 'emit');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+
+    type('taken');
+    expect(form.validate()).toBeFalse();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+    expect(root.textContent).toContain('already taken');
+
+    type('free');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(form.validate()).toBeTrue();
+    expect(root.textContent).not.toContain('already taken');
+    expect(pending.calls.allArgs()).toEqual([[false], [true], [false], [true], [false]]);
+  });
+  for (const width of [390, 768, 1440]) {
+    it('T11 long hints and errors wrap at ' + width + 'px', () => {
+      const long = '欄位有誤，請確認輸入內容。'.repeat(30);
+      setup([{ name: 'a', hint: long, width: '1800px' }, 'b'], { flexDirection: 'row' });
+      root.style.width = width + 'px';
+      root.style.maxWidth = 'none';
+      form.setServerErrors({ b: [long] });
+      fixture.detectChanges();
+      expect(root.textContent).toContain(long);
+      expect(root.scrollWidth).toBeLessThanOrEqual(width);
+      for (const el of root.querySelectorAll<HTMLElement>('mat-hint,mat-error')) {
+        expect(el.getBoundingClientRect().height).toBeGreaterThan(20);
+      }
+    });
+  }
+});

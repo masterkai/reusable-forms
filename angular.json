@@ -30,6 +30,7 @@
           },
           "configurations": {
             "production": {
+              "tsConfig": "tsconfig.app.prod.json",
               "budgets": [
                 {
                   "type": "initial",
@@ -83,6 +84,36 @@
             ],
             "styles": [
               "src/styles.css"
+            ]
+          }
+        }
+      }
+    },
+    "ultimate-form": {
+      "projectType": "library",
+      "root": "projects/ultimate-form",
+      "sourceRoot": "projects/ultimate-form/src",
+      "prefix": "uf",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/ultimate-form/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/ultimate-form/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "projects/ultimate-form/tsconfig.spec.json",
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
             ]
           }
         }

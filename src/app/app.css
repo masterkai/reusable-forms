@@ -1,7 +1,269 @@
-.container {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 600px;
-    margin: 0 auto;
+header,
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  max-width: 1120px;
+  margin: auto;
+  padding: 18px 14px;
+}
+strong {
+  font-weight: 750;
+  font-size: 20px;
+  color: #164b96;
+  letter-spacing: -0.6px;
+}
+.site-header strong {
+  display: grid;
+  gap: 2px;
+  color: #231942;
+}
+.site-header strong small {
+  color: #756a8c;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+.site-header nav {
+  gap: 10px;
+  color: #655878;
+  font-size: 13px;
+}
+h1 {
+  font-size: 26px;
+  margin: 0 0 28px;
+}
+[aria-pressed='true'] {
+  background: #dbe9ff;
+}
+main {
+  box-shadow: 0 4px 22px #11385a0a;
+  border: 1px solid #dfe7f1;
+}
+.workshop-main {
+  max-width: 1120px;
+  margin: 16px auto 48px;
+  padding: 34px 40px 40px;
+  background: #f7f5fc;
+  border-radius: 0;
+  box-shadow: none;
+  border: none;
+}
+.workshop-hero {
+  margin-bottom: 28px;
+}
+.eyebrow {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 999px;
+  color: #5535d2;
+  background: #ebe4ff;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+}
+.workshop-hero h1 {
+  margin: 18px 0 8px;
+  color: #211a35;
+  font-size: 42px;
+}
+.workshop-hero p {
+  margin: 0;
+  color: #756a8c;
+}
+.workshop-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.workshop-form-card,
+.summary-card,
+.preparation-card {
+  background: white;
+  border: 1px solid #e2dcef;
+  border-radius: 16px;
+}
+.workshop-form-card {
+  padding: 24px;
+}
+.workshop-aside {
+  display: grid;
+  gap: 14px;
+}
+.workshop-art {
+  min-height: 164px;
+  padding: 18px 20px;
+  border-radius: 16px 16px 0 0;
+  color: #efeaff;
+  background: #3c207c;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.workshop-art strong {
+  float: right;
+  color: inherit;
+  font-size: 10px;
+}
+.workshop-art .orbit {
+  display: grid;
+  place-items: center;
+  height: 104px;
+  color: #d8caff;
+  font-size: 76px;
+  letter-spacing: -20px;
+}
+.workshop-art small {
+  font-size: 9px;
+}
+.summary-card {
+  margin-top: -14px;
+  padding: 20px;
+  border-radius: 0 0 16px 16px;
+}
+.summary-card h2 {
+  margin: 0 0 16px;
+  color: #211a35;
+  font-size: 19px;
+}
+.summary-card p {
+  color: #4d4262;
+  font-size: 13px;
+}
+.summary-card hr {
+  border: 0;
+  border-top: 1px solid #e2dcef;
+}
+.summary-card span {
+  color: #756a8c;
+  font-size: 12px;
+}
+.summary-card > strong {
+  float: right;
+  color: #211a35;
+  font-size: 20px;
+}
+.preparation-card {
+  padding: 18px;
+  color: #4d4262;
+  background: #eee8ff;
+  border: 0;
+}
+.preparation-card p {
+  margin-bottom: 0;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.success-message {
+  color: #3c207c;
+  font-weight: 650;
+}
+.array-demo-card {
+  max-width: 760px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e2dcef;
+  border-radius: 16px;
+}
+.array-demo-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+.array-demo-actions span {
+  color: #3c207c;
+  font-weight: 650;
+}
+.array-demo-value {
+  margin-top: 20px;
+  color: #4d4262;
+  font-size: 13px;
+}
+.array-demo-value pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 12px;
+  background: #f7f5fc;
+}
+.async-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.async-status-grid div {
+  padding: 12px;
+  border: 1px solid #e2dcef;
+  border-radius: 10px;
+  background: #f7f5fc;
+}
+.async-status-grid span,
+.async-errors-title {
+  color: #756a8c;
+  font-size: 12px;
+}
+.async-status-grid strong {
+  display: block;
+  margin-top: 4px;
+  color: #211a35;
+  font-size: 16px;
+}
+.async-demo-errors {
+  max-width: 100%;
+  overflow: auto;
+  padding: 12px;
+  background: #f7f5fc;
+  border: 1px solid #e2dcef;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.value-preview {
+  margin-top: 18px;
+  color: #4d4262;
+  font-size: 13px;
+}
+.value-preview pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 14px;
+  background: #f7f5fc;
+  border: 1px solid #e2dcef;
+  border-radius: 10px;
+}
+@media (max-width: 500px) {
+  .site-header {
+    padding: 14px 16px;
+  }
+  .site-header nav span {
+    display: none;
+  }
+  main {
+    margin: 16px 6px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 4px 4px 16px;
+  }
+  .workshop-main {
+    margin: 0;
+    padding: 24px 14px 32px;
+  }
+  .workshop-hero h1 {
+    font-size: 32px;
+  }
+  .workshop-layout {
+    grid-template-columns: 1fr;
+  }
+  .workshop-form-card {
+    padding: 16px;
+  }
+  .workshop-aside {
+    order: -1;
+  }
+  .async-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

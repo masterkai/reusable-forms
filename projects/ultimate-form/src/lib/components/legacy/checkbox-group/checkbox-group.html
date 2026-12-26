@@ -1,0 +1,17 @@
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+  <fieldset [attr.aria-label]="displayName() || name()">
+    @if (isDisplayNameVisible()) {
+      <legend>{{ displayName() || name() }}</legend>
+    }
+    @for (o of options(); track o) {
+      <mat-checkbox [checked]="value().includes(o)" (change)="toggle(o, $event.checked)">{{
+        o
+      }}</mat-checkbox>
+    }
+  </fieldset>
+  @if (error()) {
+    <small role="alert">{{ error() }}</small>
+  } @else if (hint()) {
+    <small>{{ hint() }}</small>
+  }
+</div>

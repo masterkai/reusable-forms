@@ -1,0 +1,8 @@
+.wrapper,
+mat-form-field {
+  max-width: 100%;
+}
+mat-form-field,
+small {
+  display: block;
+}

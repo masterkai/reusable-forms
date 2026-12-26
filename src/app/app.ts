@@ -1,128 +1,342 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from "@angular/forms";
-import { UltimateForm } from "./ultimate-form/ultimate-form";
-import { FieldConfig, MultiFieldValidator, ValidateOn, Validator } from "./types";
+import { ActivityEditor } from './activity-editor';
+import { MatButtonModule } from '@angular/material/button';
+import { Component, ViewChild } from '@angular/core';
+import { JsonPipe } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
-	createMinLengthValidator,
-	createMinValueValidator,
-	createRegexValidator,
-	datePattern,
-	fieldsMatchValidator,
-	isEmailValidator,
-	isNotEmptyValidator,
-	isTwoCharsOrMoreValidator,
-	timePattern
-} from "./validators";
+  UltimateForm,
+  AsyncValidator,
+  ArrayAsyncValidator,
+  FieldConfig,
+  FormArrayConfig,
+  FormSection,
+  FormValues,
+  MultiFieldValidator,
+  ValidateOn,
+  Validator,
+  createMinLengthValidator,
+  createMinValueValidator,
+  fieldsMatchValidator,
+  isEmailValidator,
+  isNotEmptyValidator,
+  isTwoCharsOrMoreValidator,
+} from 'ultimate-form';
 
 @Component({
-	selector: 'app-root',
-	imports: [FormsModule, UltimateForm],
-	templateUrl: './app.html',
-	styleUrl: './app.css'
+  selector: 'app-root',
+  imports: [UltimateForm, MatButtonModule, ActivityEditor, ReactiveFormsModule, JsonPipe],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class App {
-	passwordFieldConfig: FieldConfig = {
-		name: 'password',
-		displayName: 'Password',
-		type: 'password',
-		hint: 'Must be at least 8 characters long.',
-	}
-	confirmPasswordFieldConfig: FieldConfig = {
-		name: 'confirmPassword',
-		displayName: 'Confirm Password',
-		type: 'password',
-		hint: 'Must match the password entered above.',
-	}
-	globalValidators: Validator[] = [isNotEmptyValidator, isTwoCharsOrMoreValidator]
-	multiFieldValidators: MultiFieldValidator[] = [fieldsMatchValidator(this.passwordFieldConfig, this.confirmPasswordFieldConfig)];
-	validateOn = ValidateOn;
-	formFields: (FieldConfig | string)[] = [
-		{
-			name: 'name',
-			validators: []
-		},
-		{
-			name: 'myFavoriteFruit',
-			displayName: 'My Favorite Fruit',
-			type: 'radio',
-			options: ['Apple', 'Banana', 'Orange', 'Mango', 'Pineapple'],
-			validators: []
-		},
-		{
-			name: 'myHobbies',
-			displayName: 'My Hobbies',
-			type: 'checkbox',
-			options: ['Reading', 'Traveling', 'Cooking', 'Gaming', 'Sports'],
-			validators: []
-		},
-		{
-			name: 'country',
-			type: 'select',
-			options: [ 'USA', 'Canada', 'UK', 'Australia', 'Germany' ],
-			validators: [ isNotEmptyValidator ]
-		},
-		{
-			name: 'age',
-			type: 'number',
-			validators: [createMinValueValidator(21)]
-		},
-		{
-			name: 'email',
-			validators: [isEmailValidator]
-		},
-		{
-			name: 'password',
-			displayName: 'Password',
-			type: 'password',
-			hint: 'Must be at least 8 characters long.',
-			validators: [
-				...this.multiFieldValidators
-			]
-		},
-		{
-			name: 'confirmPassword',
-			displayName: 'Confirm Password',
-			type: 'password',
-			hint: 'Must match the password entered above.',
-			validators: [
-				...this.multiFieldValidators
-			]
-		},
-		{
-			name: 'myFavoriteColor',
-			displayName: 'My Favorite Color',
-			hint: 'Just type anything you like.',
-			validators: [
-				isNotEmptyValidator
-			]
-		},
-	];
-	formFields2: (FieldConfig | string)[] = [
-		{
-			name: 'countryCode',
-			validators: [createMinLengthValidator(3)],
-			width: '70px'
-		},
-		{
-			name: 'areaCode',
-			validators: [],
-			width: '60px'
-		},
-		{
-			name: 'phoneNumber',
-			validators: [createMinLengthValidator(8)],
-			width: '100%'
-		},
-		{
-			name: 'extensionNumber',
-			validators: [createMinLengthValidator(3)],
-			width: '70px'
-		},
-	];
+  validateOn = ValidateOn;
+  passwordFieldConfig: FieldConfig = {
+    name: 'password',
+    displayName: 'Password',
+    type: 'password',
+    hint: 'Must be at least 8 characters long.',
+  };
+  confirmPasswordFieldConfig: FieldConfig = {
+    name: 'confirmPassword',
+    displayName: 'Confirm Password',
+    type: 'password',
+    hint: 'Must match the password entered above.',
+  };
+  genericGlobalValidators: Validator[] = [isNotEmptyValidator, isTwoCharsOrMoreValidator];
+  genericMultiFieldValidators: MultiFieldValidator[] = [
+    fieldsMatchValidator(this.passwordFieldConfig, this.confirmPasswordFieldConfig),
+  ];
+  workshopGlobalValidators: Validator[] = [];
+  workshopMultiFieldValidators: MultiFieldValidator[] = [];
+  genericPending = false;
+  readonly nameAvailabilityValidator: AsyncValidator = {
+    errorMessage: '這個名稱目前已被使用，請換一個。',
+    checkFn: async (value) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return String(value).trim().toLowerCase() !== 'admin';
+    },
+  };
+  readonly attendeeEmailAvailabilityValidator: AsyncValidator = {
+    errorMessage: '這個 email 已經註冊過了。',
+    checkFn: async (value) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return String(value).trim().toLowerCase() !== 'taken@example.com';
+    },
+  };
+  readonly duplicateAttendeeEmailValidator: ArrayAsyncValidator = {
+    errorMessage: '參加者 email 不可重複。',
+    checkFn: async (items) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const emails = items.map((item) => String(item['email']).trim().toLowerCase()).filter(Boolean);
+      return emails.length === new Set(emails).size;
+    },
+  };
+  genericSections: FormSection[] = [
+    {
+      id: 'identity',
+      title: 'Profile',
+      description: 'A section can group fields without taking over form state or validation.',
+      fields: [
+        {
+          name: 'name',
+          hint: '輸入 admin 可觀察非同步驗證錯誤。',
+          asyncValidators: [this.nameAvailabilityValidator],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        {
+          name: 'myFavoriteFruit',
+          displayName: 'My Favorite Fruit',
+          type: 'radio',
+          options: ['Apple', 'Banana', 'Orange', 'Mango', 'Pineapple'],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        {
+          name: 'myHobbies',
+          displayName: 'My Hobbies',
+          type: 'checkbox',
+          options: ['Reading', 'Traveling', 'Cooking', 'Gaming', 'Sports'],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        {
+          name: 'country',
+          type: 'select',
+          options: ['USA', 'Canada', 'UK', 'Australia', 'Germany'],
+          validators: [isNotEmptyValidator],
+          layout: { colSpan: { mobile: 12, tablet: 8, desktop: 8 } },
+        },
+        {
+          name: 'age',
+          type: 'number',
+          validators: [createMinValueValidator(21)],
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+        },
+        { name: 'email', validators: [isEmailValidator], layout: { colSpan: 12 } },
+      ],
+    },
+    {
+      id: 'security',
+      title: 'Security',
+      description: 'Responsive spans are declared next to each field.',
+      fields: [
+        {
+          ...this.passwordFieldConfig,
+          validators: [createMinLengthValidator(8)],
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          ...this.confirmPasswordFieldConfig,
+          validators: [createMinLengthValidator(8)],
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          name: 'myFavoriteColor',
+          displayName: 'My Favorite Color',
+          hint: 'Just type anything you like.',
+          validators: [isNotEmptyValidator],
+          layout: { colSpan: 12 },
+        },
+      ],
+    },
+  ];
+  workshopSections: FormSection[] = [
+    {
+      id: 'contact',
+      title: '聯絡資料',
+      description: '錄取通知與課前提醒都會寄到你的信箱。',
+      fields: [
+        {
+          name: 'name',
+          displayName: '姓名',
+          required: true,
+          placeholder: '請輸入你的姓名',
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          name: 'phone',
+          displayName: '手機號碼',
+          required: true,
+          placeholder: '例如 0912 345 678',
+          layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 } },
+        },
+        {
+          name: 'email',
+          displayName: '電子郵件',
+          required: true,
+          placeholder: '例如 hello@example.com',
+          validators: [isEmailValidator],
+          layout: { colSpan: 12 },
+        },
+      ],
+    },
+    {
+      id: 'session',
+      title: '選擇場次',
+      description: '兩個場次內容相同，請擇一參加。',
+      fields: [
+        {
+          name: 'session',
+          displayName: '場次',
+          type: 'radio',
+          required: true,
+          choiceLayout: { variant: 'card', columns: { mobile: 1, tablet: 2, desktop: 2 } },
+          options: [
+            { value: 'onsite', label: '04/17（六）', description: '13:30–16:30・台北實體' },
+            { value: 'online', label: '04/18（日）', description: '13:30–16:30・線上直播' },
+          ],
+          layout: { colSpan: 12 },
+        },
+      ],
+    },
+    {
+      id: 'experience',
+      title: '聊聊你的設計經驗',
+      description: '讓講師知道你的程度，以及你想解決的版面問題。',
+      fields: [
+        {
+          name: 'experience',
+          displayName: '你的設計經驗',
+          type: 'radio',
+          choiceLayout: { variant: 'chip', columns: { mobile: 1, tablet: 3, desktop: 3 }, gap: '8px' },
+          options: [
+            { value: 'beginner', label: '剛開始探索' },
+            { value: 'occasionally', label: '偶爾做設計' },
+            { value: 'daily', label: '日常在做設計' },
+          ],
+          layout: { colSpan: 12 },
+        },
+        {
+          name: 'expectation',
+          displayName: '想練習什麼？',
+          type: 'textarea',
+          rows: 3,
+          placeholder: '例如：我想學會安排標題、圖片和留白，讓資訊更好讀。',
+          layout: { colSpan: 12 },
+        },
+      ],
+    },
+    {
+      id: 'consent',
+      fields: [
+        {
+          name: 'consent',
+          type: 'checkbox',
+          required: true,
+          choiceLayout: { variant: 'default' },
+          options: [{ value: 'agree', label: '我同意將上述資料用於本次工作坊聯繫。' }],
+          layout: { colSpan: 12 },
+        },
+      ],
+    },
+  ];
+  readonly attendeeArrays: FormArrayConfig[] = [
+    {
+      name: 'attendees',
+      displayName: '參加者',
+      minItems: 1,
+      maxItems: 4,
+      asyncValidators: [this.duplicateAttendeeEmailValidator],
+      addLabel: '新增參加者',
+      removeLabel: '移除參加者',
+      itemFields: [
+        { name: 'name', displayName: '姓名', required: true, placeholder: '請輸入姓名' },
+        {
+          name: 'email',
+          displayName: '電子郵件',
+          required: true,
+          placeholder: 'name@example.com',
+          hint: '輸入 taken@example.com 可測試 async validator。',
+          asyncValidators: [this.attendeeEmailAvailabilityValidator],
+        },
+      ],
+    },
+  ];
+  readonly arrayDemoForm = new FormGroup({
+    registration: new FormControl<FormValues>(
+      {
+        attendees: [
+          { name: '林小明', email: 'ming@example.com' },
+          { name: '陳小華', email: 'hua@example.com' },
+        ],
+      },
+      { nonNullable: true },
+    ),
+  });
+  readonly asyncDemoFields: FieldConfig[] = [
+    {
+      name: 'username',
+      displayName: '使用者名稱',
+      hint: '輸入 admin 會模擬帳號已被使用。',
+      asyncValidators: [this.nameAvailabilityValidator],
+    },
+  ];
+  readonly asyncDemoForm = new FormGroup({
+    profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+  });
+  arrayDemoSubmitted = false;
+  arrayDemoValid = true;
+  genericSubmittedValue?: FormValues;
+  workshopSubmittedValue?: FormValues;
+  @ViewChild('arrayForm') arrayForm?: UltimateForm;
 
-	protected readonly title = signal('reusable-forms');
+  activity = false;
+  workshop = false;
+  arrayDemo = false;
+  asyncDemo = false;
 
-	protected onFormSubmit($event: any) {
-		console.log('Form submitted with values:', $event);
-	}
+  protected submitted = false;
+
+  showGeneric() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = false;
+    this.asyncDemo = false;
+  }
+
+  showWorkshop() {
+    this.activity = false;
+    this.workshop = true;
+    this.arrayDemo = false;
+    this.asyncDemo = false;
+  }
+
+  showArrayDemo() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = true;
+    this.asyncDemo = false;
+    this.arrayDemoSubmitted = false;
+  }
+
+  showAsyncDemo() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = false;
+    this.asyncDemo = true;
+  }
+
+  showActivity() {
+    this.activity = true;
+    this.workshop = false;
+    this.arrayDemo = false;
+    this.asyncDemo = false;
+    this.submitted = false;
+  }
+
+  submitArrayDemo() {
+    if (!this.arrayForm?.validate()) {
+      this.arrayForm?.focusFirstInvalid();
+      return;
+    }
+    this.arrayDemoSubmitted = true;
+  }
+
+  saveGeneric(values: FormValues) {
+    this.submitted = true;
+    this.genericSubmittedValue = values;
+  }
+
+  saveWorkshop(values: FormValues) {
+    this.submitted = true;
+    this.workshopSubmittedValue = values;
+  }
 }

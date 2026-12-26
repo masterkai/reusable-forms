@@ -1,21 +1,161 @@
-<!--<app-ultimate-form-->
-<!--        (submit)="onFormSubmit($event)"-->
-<!--        [fields]="formFields"-->
-<!--        [flexDirection]="'column'"-->
-<!--        [globalValidators]="globalValidators"-->
-<!--        [isButtonVisible]="true"-->
-<!--        [isDisplayNameVisible]="true"-->
-<!--        [multiFieldValidators]="multiFieldValidators"-->
-<!--        [validateOn]="validateOn.Submit"-->
-<!--/>-->
-
-<app-ultimate-form
-  (valueChange)="onFormSubmit($event)"
-  [fields]="formFields"
-  [flexDirection]="'column'"
-  [globalValidators]="globalValidators"
-  [isButtonVisible]="false"
-  [isDisplayNameVisible]="true"
-  [multiFieldValidators]="multiFieldValidators"
-  [validateOn]="validateOn.Change"
-/>
+<header class="site-header">
+  <strong>形外製作所 <small>OUTFORM STUDIO</small></strong>
+  <nav>
+    <span>2027 春季課程</span>
+    <button mat-button [attr.aria-pressed]="!activity && !workshop && !arrayDemo && !asyncDemo" (click)="showGeneric()">獨立表單</button>
+    <button mat-button [attr.aria-pressed]="workshop" (click)="showWorkshop()">設計工作坊</button>
+    <button mat-button [attr.aria-pressed]="arrayDemo" (click)="showArrayDemo()">FormArray Demo</button>
+    <button mat-button [attr.aria-pressed]="asyncDemo" (click)="showAsyncDemo()">Async Validator</button>
+    <button mat-button [attr.aria-pressed]="activity" (click)="showActivity()">活動編輯</button>
+  </nav>
+</header>
+<main [class.workshop-main]="workshop || arrayDemo || asyncDemo">
+  @if (activity) {
+    <h1>活動編輯</h1>
+    @defer (on immediate) {
+      <app-activity-editor />
+    }
+  } @else if (arrayDemo) {
+    <div class="workshop-hero">
+      <span class="eyebrow">ANGULAR FORMS / ARRAY</span>
+      <h1>參加者清單</h1>
+      <p>這個示範使用外層 FormGroup 的 formControlName，並以 FormArray 管理可重複的參加者；相同 email 會觸發跨 item async validator。</p>
+    </div>
+    <div class="array-demo-card">
+      <div [formGroup]="arrayDemoForm">
+        <app-ultimate-form
+          #arrayForm
+          formControlName="registration"
+          [arrays]="attendeeArrays"
+          [isButtonVisible]="false"
+          [isDisplayNameVisible]="true"
+          [validateOn]="validateOn.Change"
+          (validityChange)="arrayDemoValid = $event"
+        />
+      </div>
+      <div class="async-status-grid" aria-live="polite">
+        <div><span>FormGroup status</span><strong>{{ arrayDemoForm.status }}</strong></div>
+        <div><span>pending</span><strong>{{ arrayDemoForm.pending }}</strong></div>
+        <div><span>valid</span><strong>{{ arrayDemoForm.valid }}</strong></div>
+        <div><span>invalid</span><strong>{{ arrayDemoForm.invalid }}</strong></div>
+      </div>
+      <p class="async-errors-title">registration.errors</p>
+      <pre class="async-demo-errors">{{ arrayDemoForm.controls.registration.errors | json }}</pre>
+      <div class="array-demo-actions">
+        <button mat-flat-button type="button" [disabled]="!arrayDemoValid" (click)="submitArrayDemo()">
+          儲存參加者
+        </button>
+        @if (arrayDemoSubmitted) {
+          <span role="status">已儲存 {{ arrayDemoForm.value.registration?.['attendees']?.length ?? 0 }} 位參加者</span>
+        }
+      </div>
+      <details class="array-demo-value">
+        <summary>查看 formControlName 的值</summary>
+        <pre>{{ arrayDemoForm.value | json }}</pre>
+      </details>
+    </div>
+  } @else if (asyncDemo) {
+    <div class="workshop-hero">
+      <span class="eyebrow">ANGULAR FORMS / ASYNC</span>
+      <h1>外層 FormGroup 狀態</h1>
+      <p>輸入使用者名稱，觀察 NG_ASYNC_VALIDATORS 如何同步 pending、valid、invalid 與 errors。</p>
+    </div>
+    <div class="array-demo-card async-demo-card">
+      <div [formGroup]="asyncDemoForm">
+        <app-ultimate-form
+          formControlName="profile"
+          [fields]="asyncDemoFields"
+          [isButtonVisible]="false"
+          [isDisplayNameVisible]="true"
+          [validateOn]="validateOn.Change"
+        />
+      </div>
+      <div class="async-status-grid" aria-live="polite">
+        <div><span>FormGroup status</span><strong>{{ asyncDemoForm.status }}</strong></div>
+        <div><span>pending</span><strong>{{ asyncDemoForm.pending }}</strong></div>
+        <div><span>valid</span><strong>{{ asyncDemoForm.valid }}</strong></div>
+        <div><span>invalid</span><strong>{{ asyncDemoForm.invalid }}</strong></div>
+      </div>
+      <p class="async-errors-title">profile.errors</p>
+      <pre class="async-demo-errors">{{ asyncDemoForm.controls.profile.errors | json }}</pre>
+    </div>
+  } @else if (workshop) {
+    <div class="workshop-hero">
+      <span class="eyebrow">WORKSHOP / 01</span>
+      <h1>從靈感到版面</h1>
+      <p>用一個下午，把零散的靈感變成有節奏的版面。選好場次，就能開始報名。</p>
+    </div>
+    <div class="workshop-layout">
+      <div class="workshop-form-card">
+        @defer (on immediate) {
+          <app-ultimate-form
+            (submit)="saveWorkshop($event)"
+            (valueChange)="submitted = false"
+            [sections]="workshopSections"
+            [globalValidators]="workshopGlobalValidators"
+            [isButtonVisible]="true"
+            [isDisplayNameVisible]="true"
+            [multiFieldValidators]="workshopMultiFieldValidators"
+            [submitLabel]="'送出報名'"
+            [validateOn]="validateOn.Change"
+          />
+          @if (submitted) {
+            <p class="success-message" role="status">報名資料已送出</p>
+          }
+          @if (workshopSubmittedValue) {
+            <details class="value-preview">
+              <summary>預覽提交值</summary>
+              <pre>{{ workshopSubmittedValue | json }}</pre>
+            </details>
+          }
+        }
+      </div>
+      <aside class="workshop-aside">
+        <div class="workshop-art" aria-hidden="true">
+          <span>OUTFORM FIELD NOTES</span>
+          <strong>FIG. 01</strong>
+          <div class="orbit">◎</div>
+          <small>FORM STUDY　　　　　　　　 SPRING 2027</small>
+        </div>
+        <div class="summary-card">
+          <h2>報名摘要</h2>
+          <p>▣　2027/04/17（六）13:30–16:30</p>
+          <p>⌖　形外製作所・台北教室</p>
+          <hr />
+          <span>單人費用</span><strong>NT$ 1,280</strong>
+        </div>
+        <div class="preparation-card">
+          <strong>▤　課前準備</strong>
+          <p>請帶一台筆電，以及一份想重新編排的素材，例如海報草稿或簡報頁面。</p>
+        </div>
+      </aside>
+    </div>
+  } @else {
+    <h1>獨立表單</h1>
+    @defer (on immediate) {
+      <app-ultimate-form
+        (submit)="saveGeneric($event)"
+        (valueChange)="submitted = false"
+        (pendingChange)="genericPending = $event"
+        [sections]="genericSections"
+        [globalValidators]="genericGlobalValidators"
+        [isButtonVisible]="true"
+        [isDisplayNameVisible]="true"
+        [multiFieldValidators]="genericMultiFieldValidators"
+        [validateOn]="validateOn.Change"
+      />
+      @if (genericPending) {
+        <p role="status">正在檢查名稱是否可用…</p>
+      }
+      @if (submitted) {
+        <p role="status">驗證通過</p>
+      }
+      @if (genericSubmittedValue) {
+        <details class="value-preview">
+          <summary>預覽提交值</summary>
+          <pre>{{ genericSubmittedValue | json }}</pre>
+        </details>
+      }
+    }
+  }
+</main>

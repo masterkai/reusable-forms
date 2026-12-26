@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.form-array {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.array-item {
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant, #ddd);
+  border-radius: 12px;
+}
+
+.array-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.array-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.array-field {
+  grid-column: span 12;
+  min-width: 0;
+}
+
+.error {
+  display: block;
+  color: var(--mat-sys-error, #ba1a1a);
+}

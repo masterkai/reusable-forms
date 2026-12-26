@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.choice-list {
+  display: grid;
+  grid-template-columns: repeat(var(--choice-columns-desktop, 1), minmax(0, 1fr));
+  gap: var(--choice-gap, 12px);
+  min-width: 0;
+}
+
+.choice-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--mat-sys-outline, #c6c6c6);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.choice-option:hover:not(.is-disabled) {
+  border-color: var(--mat-sys-primary, #4f35c9);
+}
+
+.choice-option.is-selected {
+  border-color: var(--mat-sys-primary, #4f35c9);
+  background: color-mix(in srgb, var(--mat-sys-primary, #4f35c9) 9%, transparent);
+}
+
+.choice-option.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.choice-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.choice-option input:focus-visible + .choice-copy {
+  outline: 2px solid var(--mat-sys-primary, #4f35c9);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.choice-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.choice-copy strong {
+  font-weight: 650;
+}
+
+.choice-copy small {
+  color: var(--mat-sys-on-surface-variant, #666);
+  overflow-wrap: anywhere;
+}
+
+.choice-caption {
+  font-size: 0.8rem;
+}
+
+.choice-indicator {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  border: 2px solid var(--mat-sys-outline, #999);
+  border-radius: 4px;
+}
+
+.choice-option.is-selected .choice-indicator {
+  border-color: var(--mat-sys-primary, #4f35c9);
+  background: var(--mat-sys-primary, #4f35c9);
+}
+
+.choice-option.is-selected .choice-indicator::after {
+  display: block;
+  width: 5px;
+  height: 9px;
+  margin: 1px auto 0;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: '';
+}
+
+.choice-chip-list .choice-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+.choice-chip-list .choice-indicator {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .choice-list {
+    grid-template-columns: repeat(var(--choice-columns-tablet, var(--choice-columns-desktop, 1)), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .choice-list {
+    grid-template-columns: repeat(var(--choice-columns-mobile, 1), minmax(0, 1fr));
+  }
+}

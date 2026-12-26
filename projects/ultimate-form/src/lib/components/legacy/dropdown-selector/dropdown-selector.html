@@ -1,0 +1,21 @@
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+  <mat-form-field subscriptSizing="dynamic">
+    @if (isDisplayNameVisible()) {
+      <mat-label class="group-label">{{ displayName() || name() }}</mat-label>
+    }
+    <mat-select
+      [aria-label]="displayName() || name()"
+      [value]="value()"
+      (selectionChange)="onValueChanged($event.value)"
+    >
+      @for (o of options(); track o) {
+        <mat-option [value]="o">{{ o }}</mat-option>
+      }
+    </mat-select></mat-form-field
+  >
+  @if (error()) {
+    <small role="alert">{{ error() }}</small>
+  } @else if (hint()) {
+    <small>{{ hint() }}</small>
+  }
+</div>

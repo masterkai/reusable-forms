@@ -1,64 +1,418 @@
-# ReusableForms
+# UltimateForm · Angular Material 21
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.7.
+這個 Angular 工作區包含 [ultimate-form 套件](projects/ultimate-form/) 與 [Demo](src/app/)。可直接執行獨立表單和活動編輯示例，也可將共用程式碼整合至其他 Angular 21 專案。示例只用合成資料，不呼叫 API。
 
-## Development server
+## 執行示例
 
-To start a local development server, run:
+驗證環境為 Node 24.16.0、npm 12.2.3、Angular core/forms 21.2.9、CLI 21.2.7、Material/CDK 21.2.12、TypeScript 5.9.3。
 
-```bash
-ng serve
+```sh
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+開啟 [localhost:4200](http://localhost:4200/)。首頁的獨立表單示範舊欄位與密碼比對。請勿輸入真實密碼。選「活動編輯」即可操作 [兩步表單](src/app/activity-editor.ts) 和 [唯讀確認頁](src/app/activity-editor.html)。
 
-## Code scaffolding
+1. 使用預填的 DEMO-001 直接下一步，或改成公開報名，試著留空網址。改回無招生後網址會從提交資料排除。
+2. 填寫起訖日期。可測試同日 23:30 到 00:30 的錯誤，再將結束日期改為隔天。時間和備註均可留空。
+3. 點步驟標題可跳步。「暫存草稿」只在此元件記憶體保留完整快照，切換示例或重新整理會清除。確認時會驗證全部步驟，缺資料時返回第一個錯誤。
+4. 第一次有效儲存會模擬活動名稱錯誤。修改名稱後再按確認儲存，成功才更新基準並清空差異。
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+[手機截圖](docs/activity-390.png) · [桌面截圖](docs/activity-1440.png)
 
-```bash
-ng generate component component-name
+## 開發套件
+
+[公開入口](projects/ultimate-form/src/public-api.ts) 匯出表單、型別和驗證器。編輯器、`npm start`、`npm run watch` 和 `npm test` 直接使用這個入口，修改套件時無須另開終端建置。`npm run build` 會先建置套件，再以 `dist/ultimate-form` 編譯正式版 Demo。單獨建置套件請用 `npm run build:lib`。詳見 [使用說明](USAGE.md)。
+
+## 宿主設定與 ic-event 整合
+
+在此工作區執行 `npm run pack:lib`，將產生的 `dist/ultimate-form-0.0.1.tgz` 複製到 Angular 21.2 宿主專案根目錄，再執行以下指令。套件尚未發布至 npm。
+
+```sh
+npm install ./ultimate-form-0.0.1.tgz @angular/material@21.2.12 @angular/cdk@21.2.12
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+宿主需提供相容的 Angular core、common、forms 和 RxJS 7.8。所有公開元件、型別及驗證器都從 `ultimate-form` 引入。
 
-```bash
-ng generate --help
+- 在全域 styles.css 載入一次 `@import '@angular/material/prebuilt-themes/azure-blue.css';`。已有 Material 3 主題可沿用。元件不設定 body 或品牌主題，不需要外部字型、圖示 CDN 或動畫 provider。
+- date 欄位需要 DateAdapter。參閱 [app.config.ts](src/app/app.config.ts)，從 `@angular/material/core` 引入 `provideNativeDateAdapter` 並加入 application providers。也可提供等效的 Date adapter。
+- ic-event 宿主負責 API、授權、依照可寫欄位白名單產生 PATCH，以及 Oracle HHmm 和 HH:mm 格式轉換。勿將唯讀代號或隱藏草稿直接送往 API。
+
+## 簡單表單與回填
+
+以下元件可放在此專案的 `src/app/` 下。
+
+```ts
+import { Component } from '@angular/core';
+import { UltimateForm, FieldConfig, FormValues, ValidateOn,
+  isEmailValidator, optional, fieldsMatchValidator } from 'ultimate-form';
+
+@Component({
+  selector: 'app-profile-example',
+  imports: [UltimateForm],
+  template: `
+    <app-ultimate-form #form [fields]="fields" [initialValues]="record"
+      [multiFieldValidators]="rules" [validateOn]="mode"
+      [isButtonVisible]="true" [isDisplayNameVisible]="true"
+      submitLabel="儲存" (submit)="save($event)" />
+  `
+})
+export class ProfileExample {
+  mode = ValidateOn.Submit;
+  record = { name: 'Demo', email: null };
+  fields: FieldConfig[] = [
+    { name: 'name', required: true },
+    { name: 'email', validators: [optional(isEmailValidator)] },
+    { name: 'repeat', displayName: '再次輸入信箱' }
+  ];
+  rules = [fieldsMatchValidator(this.fields[1], this.fields[2])];
+  saved?: FormValues;
+  save(values: FormValues) { this.saved = values; }
+}
 ```
 
-## Building
+若改用外部按鈕，將上例的 `[isButtonVisible]` 改為 `false`，在元件外放置 `<button type="button" mat-flat-button (click)="form.submitForm()">儲存</button>`，並將 `MatButtonModule` 從 `@angular/material/button` 加到宿主 imports。勿巢狀 form。內建按鈕隱藏時 Enter 不會自動送出。Stepper 的下一步只呼叫 `validate()`，失敗呼叫 `focusFirstInvalid()`，成功才前進。跨實例規則由宿主驗證。
 
-To build the project run:
+### Sections 與 responsive Grid
 
-```bash
-ng build
+需要多欄、分區或響應式欄位時，可改用 `sections`。每個 section 的欄位使用 12 欄 Grid；`colSpan` 可給固定數字，或分別設定 `mobile`、`tablet`、`desktop`。未指定的 breakpoint 預設為 12 欄。
+
+```ts
+sections: FormSection[] = [
+  {
+    id: 'contact',
+    title: '聯絡資料',
+    description: '通知會寄到以下信箱。',
+    fields: [
+      { name: 'name', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
+      { name: 'phone', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
+      { name: 'email', required: true, layout: { colSpan: 12 } },
+    ],
+  },
+];
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
+```html
+<app-ultimate-form
+  [sections]="sections"
+  [isButtonVisible]="true"
+  [isDisplayNameVisible]="true"
+  [validateOn]="validateOn.Change"
+/>
 ```
 
-## Running end-to-end tests
+`sections` 與舊的 `fields` API 擇一使用。`fields` 和 `flexDirection` 仍可用於既有的平面表單；新 Grid 只負責表單內欄位排列，頁面的主欄、側欄和摘要卡片應由宿主元件用 CSS Grid 管理。
 
-For end-to-end (e2e) testing, run:
+### 為什麼使用 UltimateForm
 
-```bash
-ng e2e
+Angular Reactive Forms 提供完整的表單控制基礎；UltimateForm 則在其上封裝常見業務表單的 schema-driven UI。它適合快速建立一致、響應式、具驗證能力的 CRUD、報名與設定表單。
+
+| 面向 | UltimateForm | Angular Reactive Forms |
+| --- | --- | --- |
+| 開發速度 | 以 `FieldConfig` / `FormSection` 產生一致 UI | 需要自行撰寫 template 與錯誤呈現 |
+| 版面 | 內建 sections、responsive Grid、card、chip | 控制表單狀態，版面由宿主自行設計 |
+| 常見驗證 | required、條件必填、跨欄、server errors 已整合 | validator 原語完整，但 UI 行為需自行組合 |
+| 複雜資料 | 支援 nested `FormValues[]` 與 `FormArrayConfig` | `FormGroup` / `FormArray` 彈性最高 |
+| 自訂整合 | UltimateForm 與 FormArrayField 都可接 `ControlValueAccessor` | 原生 Reactive Forms API |
+| 適用場景 | 大量結構相似的業務表單 | 高度客製、巢狀或特殊互動表單 |
+
+UltimateForm 不取代 Reactive Forms；它是建立在 Angular Forms 之上的 UI layer。需要自訂欄位、async validator、複雜巢狀流程時仍可直接使用 Reactive Forms；需要快速產生一致表單時，則可使用 UltimateForm。
+
+### Radio / checkbox 選項樣式
+
+`radio` 與 `checkbox` 預設使用 Material 控制項，也可透過 `choiceLayout.variant` 改成 `card` 或 `chip`。選項可加上 `description`、`caption` 和 `icon`；三種樣式都保留原生鍵盤與無障礙控制。
+
+```ts
+{
+  name: 'session',
+  type: 'radio',
+  choiceLayout: { variant: 'card', columns: { mobile: 1, desktop: 2 } },
+  options: [
+    { value: 'onsite', label: '04/17（六）', description: '13:30–16:30・台北實體' },
+    { value: 'online', label: '04/18（日）', description: '13:30–16:30・線上直播' },
+  ],
+}
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## 公開型別
 
-## Additional Resources
+```ts
+export type FormValue = string | string[] | FormValues | FormValues[];
+export interface FormValues { [key: string]: FormValue; }
+export type InputValues = Record<string, FormValue | null>;
+export type FieldErrors = Record<string, string[]>;
+export interface FieldOption {
+  label: string;
+  value: string;
+  disabled?: boolean;
+  description?: string;
+  caption?: string;
+  icon?: string;
+}
+export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
+export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+export type ChoiceVariant = 'default' | 'card' | 'chip';
+export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
+export interface ChoiceLayout {
+  variant?: ChoiceVariant;
+  columns?: ChoiceColumns;
+  gap?: string;
+}
+export interface FieldLayout {
+  colSpan?: ResponsiveColSpan;
+}
+export interface FieldConfig {
+  name: string;
+  displayName?: string;
+  type?: string;
+  hint?: string;
+  width?: string;
+  options?: string[] | FieldOption[];
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  visibleWhen?: (values: Readonly<FormValues>) => boolean;
+  requiredWhen?: (values: Readonly<FormValues>) => boolean;
+  placeholder?: string;
+  rows?: number;
+  validators?: Validator[];
+  asyncValidators?: AsyncValidator[];
+  layout?: FieldLayout;
+  choiceLayout?: ChoiceLayout;
+}
+export interface FormSection {
+  id: string;
+  title?: string;
+  description?: string;
+  fields: (FieldConfig | string)[];
+}
+export interface FormArrayConfig {
+  name: string;
+  displayName?: string;
+  itemFields: (FieldConfig | string)[];
+  initialItems?: InputValues[];
+  minItems?: number;
+  maxItems?: number;
+  addLabel?: string;
+  removeLabel?: string;
+  asyncValidators?: ArrayAsyncValidator[];
+}
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-"# reusable-forms"
+export interface Validator {
+  checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
 
-## CI 驗證紀錄
+export type AsyncValidationResult = boolean | Promise<boolean> | Observable<boolean>;
 
-截至 2026-12-26，主 `CI` workflow 使用 Ubuntu 與 Windows 的 Node 22 matrix；macOS 15 則由獨立的 `macOS CI (diagnostic)` workflow 負責，僅手動或每週排程觸發。macOS 已改用官方 `chrome-headless-shell`，最近一次手動驗證成功完成，可參考[macOS diagnostic run](https://github.com/masterkai/reusable-forms/actions/runs/51915024389)。
+export interface AsyncValidator {
+  checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface ArrayAsyncValidator {
+  checkFn: (items: Readonly<FormValues[]>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface MultiFieldValidator extends Validator {
+  fieldsInvolved: string[];
+}
+
+export enum ValidateOn {
+  Submit = 'submit',
+  Change = 'change',
+}
+```
+
+`fields` 接受 `(FieldConfig | string)[]`。字串等同 text，預設標籤為 name。name 須非空且唯一，不可為 `__proto__`、`constructor`、`prototype`。未知類型、重複選項代碼和不存在的跨欄鍵會拋出設定錯誤。設定變更請提供新陣列或物件。條件與驗證函式需保持純函式。
+
+| type | 內容與值 |
+| --- | --- |
+| text、password、textarea | 原始字串，textarea 可指定 rows |
+| number | 字串，含 '0'、小數和空字串，使用 decimal inputmode |
+| select、dropdown、radio | 選項 value 字串，未選為空字串 |
+| checkbox | string[]，依選項排序並去重 |
+| date、time | 有效提交時為本地 YYYY-MM-DD、24 小時制 HH:mm 或空字串。草稿可包含未完成值 |
+
+選項可用字串陣列或 label/value 物件陣列，支援 disabled。缺少選項時保留原代碼並提示。沒有選項時使用空陣列。未指定 width 時採容器配置。
+
+## 輸入、事件與控制
+
+| 輸入 | 行為 |
+| --- | --- |
+| fields 或 sections、isButtonVisible、isDisplayNameVisible、validateOn | `fields` 與 `sections` 擇一；隱藏標籤仍提供可讀名稱 |
+| arrays | `FormArrayConfig[]` | 可重複的 item 表單；每個 item 使用同一組 `itemFields` |
+| flexDirection、containerWidth、gapBetweenFields | 預設 column、100%、16px。row 可換行 |
+| initialValues、submitLabel | 預設 {}、Submit。null 轉為空值 |
+| globalValidators、globalAsyncValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |
+| readonly、disabled、submitting | 預設 false。任一為真即禁止提交，submitting 僅鎖定送出 |
+
+`UltimateForm` implements `ControlValueAccessor`，因此可以直接放入 Angular Reactive Form：
+
+```html
+<app-ultimate-form formControlName="profile" [sections]="sections" ... />
+```
+
+### NG_ASYNC_VALIDATORS 與外層 FormGroup
+
+`UltimateForm` 同時註冊 Angular 的 `NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS`。放在外層 `FormGroup` 的 `formControlName` 下，外層就會同步 `pending`、`valid`、`invalid` 與 `errors`。
+
+```ts
+import { FormControl, FormGroup } from '@angular/forms';
+import { AsyncValidator, FieldConfig, FormValues } from 'ultimate-form';
+
+const usernameAvailable: AsyncValidator = {
+  errorMessage: '這個使用者名稱已被使用。',
+  checkFn: async (value) => {
+    const response = await fetch(`/api/users/available?name=${encodeURIComponent(value)}`);
+    return response.ok && (await response.json()).available === true;
+  },
+};
+
+const fields: FieldConfig[] = [{ name: 'username', asyncValidators: [usernameAvailable] }];
+const form = new FormGroup({
+  profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+});
+```
+
+```html
+<div [formGroup]="form">
+  <app-ultimate-form
+    formControlName="profile"
+    [fields]="fields"
+    [isButtonVisible]="false"
+    [isDisplayNameVisible]="true"
+    [validateOn]="validateOn.Change"
+  />
+</div>
+<p>FormGroup: {{ form.status }}</p>
+<p>Pending: {{ form.pending }}</p>
+<pre>{{ form.controls.profile.errors | json }}</pre>
+```
+
+`AsyncValidator.checkFn` 可回傳 `Promise<boolean>` 或 `Observable<boolean>`，回傳 `true` 表示通過。非同步驗證期間 `form.pending` 為 `true`；完成後會變成 `VALID` 或 `INVALID`。錯誤放在 `form.controls.profile.errors?.ultimateForm`，因為 Angular 會將子控制項錯誤保留在該控制項上，而 `FormGroup` 負責聚合狀態。
+
+`FormArrayConfig` 提供可重複的 item 表單：
+
+```ts
+arrays: FormArrayConfig[] = [{
+  name: 'attendees',
+  displayName: '參加者',
+  minItems: 1,
+  itemFields: [
+    { name: 'name', required: true },
+    { name: 'email', required: true },
+  ],
+}];
+```
+
+提交值會包含 `attendees: FormValues[]`。每個 item 會使用 Angular `FormArray<FormGroup>` 管理，並支援新增、移除、item 欄位驗證與 disabled 狀態。`itemFields` 使用相同的 `FieldConfig`，因此也支援 async validator：
+
+```ts
+const attendeeEmailAvailable: AsyncValidator = {
+  errorMessage: '這個 email 已經註冊過了。',
+  checkFn: async (value) => {
+    const response = await fetch(`/api/email/available?email=${encodeURIComponent(value)}`);
+    return response.ok && (await response.json()).available === true;
+  },
+};
+
+const arrays: FormArrayConfig[] = [{
+  name: 'attendees',
+  minItems: 1,
+  asyncValidators: [
+    {
+      errorMessage: '參加者 email 不可重複。',
+      checkFn: async (items) => {
+        const emails = items.map((item) => String(item.email).trim().toLowerCase()).filter(Boolean);
+        return emails.length === new Set(emails).size;
+      },
+    },
+  ],
+  itemFields: [
+    { name: 'name', required: true },
+    {
+      name: 'email',
+      required: true,
+      asyncValidators: [attendeeEmailAvailable],
+    },
+  ],
+}];
+```
+
+`FormArrayConfig.asyncValidators` 會收到完整的 items，可用來驗證重複值或跨 item 規則。每個 item 的 async validator 仍會獨立執行；任一項目等待中，外層 `UltimateForm` 與 `formControlName` 的控制項會是 `PENDING`。驗證失敗時，錯誤會同步到 `control.errors?.ultimateForm.arrays`，並提供具體 item 與欄位：
+
+```ts
+control.errors?.ultimateForm.arrayErrors.attendees;
+// [{ index: 1, fields: { email: ['這個 email 已經註冊過了。'] } }]
+```
+
+陣列值改變後會取消舊結果並重新驗證。
+
+`FormArrayField.formArray` 內的原生 Angular controls 也會同步狀態：item 欄位的 `FormControl.errors`、item `FormGroup.errors`，以及整個 `FormArray.pending/invalid/errors` 都會反映目前的 async 驗證結果。
+
+```ts
+const arrayField = /* 透過 ViewChild 取得 FormArrayField */;
+arrayField.formArray.pending;
+arrayField.formArray.invalid;
+arrayField.formArray.errors?.ultimateForm.arrayErrors;
+arrayField.formArray.at(0).get('email')?.errors?.ultimateForm.messages;
+```
+
+陣列層級錯誤使用 `index: -1` 表示整個陣列：
+
+```ts
+// [{ index: -1, fields: {}, messages: ['參加者 email 不可重複。'] }]
+control.errors?.ultimateForm.arrayErrors.attendees;
+```
+
+- `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
+- `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
+- `validityChange: boolean` 初次計算及整體有效性改變時通知。`dirtyChange: boolean` 只在首次編輯變為 true 及重設回 false 時通知。
+- `pendingChange: boolean` 在 async validator 開始或完成時通知。
+
+| 方法 | 用法 |
+| --- | --- |
+| getValues() / getSubmitValues() | 回傳 FormValues 快照。後者排除隱藏和停用欄，不觸發驗證或提交 |
+| setValues(values: InputValues, options?) / patchValues(values: InputValues, options?) | 全量替換缺鍵清空 / 局部改值。預設不改基準、dirty 或發送 valueChange，傳入 {emitEvent:true} 每批最多通知一次 |
+| reset(values?: InputValues) | 有值時建立新基準，省略時還原。清除 touched、dirty、提交嘗試和伺服器錯誤 |
+| touchAll() / validate() | 標記適用欄位 / 顯示錯誤並回傳 boolean |
+| submitForm() / focusFirstInvalid() | 統一提交並回傳 boolean / 聚焦可操作的第一個錯誤 |
+| setServerErrors(errors: FieldErrors) | 取代後端錯誤，例如 {email:['已使用']}。實際改值才清該欄。未知、空鍵和不可編輯欄錯誤顯示於摘要，以 {} 清除 |
+
+## 遷移與驗證行為
+
+保留 UltimateForm 和 app-ultimate-form 選擇器。舊的相對路徑請改為從套件入口匯入，內部欄位元件不對外匯出。PrimeNG 與 PrimeIcons 已移除，原有 p-* 樣式需改為宿主 Material 主題。自行讀取 options 的舊程式須先區分字串和物件。
+
+- **欄位預設選填，空欄不會停用提交按鈕。** required 或 requiredWhen 要求非空值，空白字串和空陣列不合格。只用 trim 判斷，不改密碼。舊的 isNotEmptyValidator、checkboxNotEmptyValidator、globalValidators 和其他明確設定的驗證仍會檢查空值。選填格式規則請用 optional。
+- ValidateOn.Submit 在嘗試提交或 validate 後顯示錯誤，ValidateOn.Change 在互動或失焦時顯示。兩者皆即時計算有效性。跨欄規則以 fieldsInvolved 對應錯誤，涉及隱藏或停用欄位時暫停。
+- 舊版初始化時可能發出 valueChange。現在初始化不發草稿事件，讀取起始值請用 getValues。
+
+## 驗證與後續
+
+```sh
+npm run build -- --configuration production
+npm test
+npm run test:ci
+npm run test:watch
+npm run test:browser
+```
+
+`npm test` 與 `npm run test:ci` 使用同一個非 watch runner：固定以 `ChromeHeadlessCI` 執行（明確使用 Chrome unified headless mode，並包含 Linux/macOS runner 所需的 sandbox、共享記憶體與 GPU 旗標）、關閉 progress/source map、使用 `127.0.0.1` 的動態 Karma port、限制單一 browser concurrency，並以 lock 避免同一工作區重複啟動測試。runner 在正常結束、失敗或收到中斷訊號時，會清理自己建立的 Angular/esbuild 子程序，避免殘留 worker 造成下一次建置在 `Building...` 階段以 `134` 中止。`npm run test:watch` 才會啟用互動式 watch；CI 請使用 `npm ci` 後執行 `npm run test:ci`。
+
+CI 會在 Ubuntu、macOS 與 Windows 的 Node 22 matrix 上執行 `npm run test:runner` 與 `npm run test:ci`，並透過 `browser-actions/setup-chrome@v2` 安裝 stable Chrome。POSIX 使用 detached process group 清理子程序，Windows 使用 `taskkill /T /F`，lock 放在各平台的暫存目錄且依 workspace hash 隔離；因此不同 checkout 不會互相阻塞。測試失敗時會上傳每個平台的環境資訊、runner log、Angular `dist/test-out` 與 coverage artifact，方便診斷 Node、Chrome、Karma 或 esbuild 問題。
+
+macOS 15 目前放在獨立的 `macOS CI (diagnostic)` workflow，不納入 blocking CI。GitHub-hosted macOS ARM runner 在高需求或容量不足時，可能長時間 queued，甚至在尚未啟動任何 step 前被取消；這種 runner acquisition timeout 即使設定 `continue-on-error`，仍可能讓同一個 workflow 顯示 failure。因此主 `CI` workflow 只保留 Ubuntu 與 Windows，避免 macOS 基礎設施問題阻擋合併。
+
+由於 macOS runner 長期無法穩定取得，diagnostic workflow 現在只支援手動觸發與每週排程，不會在每次 push 或 pull request 產生失敗紀錄。排程為每週一 02:00 UTC（台灣時間週一 10:00）；需要立即重試時，可從 GitHub Actions 的 `macOS CI (diagnostic)` workflow 使用 **Run workflow**。macOS 15 ARM 會使用 Chrome for Testing 的 `chrome-headless-shell`，避免 Chrome 主程式在 hosted runner 上無法完成 Karma capture。
+
+若需要穩定的 macOS gate，可改用 GitHub larger runner、組織內可控的 self-hosted macOS runner，或在 GitHub repository branch protection 中只要求主 `CI` 的 Ubuntu/Windows checks，並將 `macOS CI (diagnostic)` 作為合併後或定期的診斷工作。
+
+截至 2026-12-26，主 `CI` 已在 Ubuntu 與 Windows 通過；最近一次 push 驗證確認 macOS diagnostic 不會被 push 觸發，僅保留手動與每週排程。主 CI workflow 結果可參考[此次成功執行](https://github.com/masterkai/reusable-forms/actions/runs/51897697106)。
+
+同日已將 macOS 15 ARM 的 Chrome 啟動修正為官方 `chrome-headless-shell`，並同步至 `main`（commit `4fc9cae`）。使用 `development` 的最新程式碼手動驗證時，headless shell、runner portability 與 Angular tests 均成功；可參考[此次 macOS diagnostic 成功執行](https://github.com/masterkai/reusable-forms/actions/runs/51915024389)。
+
+瀏覽器檢查須先完成正式建置並安裝 Chrome。playwright-core 只用於測試，會啟動本機暫時 HTTP 服務。用 `npm run test:browser -- --screenshots` 更新截圖。專案沒有 lint script。[驗收紀錄與案例索引](docs/verification.md)
+
+後續可擴充遠端 autocomplete、檔案上傳與私有 npm 發布。FormArray、CVA、`NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS` 已支援。

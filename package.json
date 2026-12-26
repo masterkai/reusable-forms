@@ -3,10 +3,17 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "start": "ng serve reusable-forms",
+    "build": "ng build ultimate-form && ng build reusable-forms",
+    "watch": "ng build reusable-forms --watch --configuration development",
+    "test": "npm run test:ci",
+    "test:ci": "node scripts/test-ci.cjs",
+    "test:runner": "node --test scripts/test-ci.test.cjs",
+    "test:watch": "ng test",
+    "test:browser": "node scripts/check-demo.cjs",
+    "build:lib": "ng build ultimate-form",
+    "watch:lib": "ng build ultimate-form --watch --configuration development",
+    "pack:lib": "ng build ultimate-form && npm pack ./dist/ultimate-form --pack-destination dist"
   },
   "prettier": {
     "printWidth": 100,
@@ -22,24 +29,22 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^21.2.9",
-    "@angular/common": "^21.2.9",
-    "@angular/compiler": "^21.2.9",
-    "@angular/core": "^21.2.9",
-    "@angular/forms": "^21.2.9",
-    "@angular/platform-browser": "^21.2.9",
-    "@angular/router": "^21.2.9",
-    "@primeuix/themes": "^2.0.3",
-    "primeicons": "^7.0.0",
-    "primeng": "^21.1.6",
+    "@angular/cdk": "21.2.12",
+    "@angular/common": "21.2.9",
+    "@angular/compiler": "21.2.9",
+    "@angular/core": "21.2.9",
+    "@angular/forms": "21.2.9",
+    "@angular/material": "21.2.12",
+    "@angular/platform-browser": "21.2.9",
+    "@angular/router": "21.2.9",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.7",
-    "@angular/cli": "^21.2.7",
-    "@angular/compiler-cli": "^21.2.9",
+    "@angular/build": "21.2.7",
+    "@angular/cli": "21.2.7",
+    "@angular/compiler-cli": "21.2.9",
     "@types/jasmine": "~5.1.0",
     "baseline-browser-mapping": "^2.10.20",
     "jasmine-core": "~5.9.0",
@@ -48,6 +53,8 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "ng-packagr": "^21.2.0",
+    "playwright-core": "1.62.1",
     "typescript": "~5.9.2"
   }
 }

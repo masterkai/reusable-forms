@@ -1,0 +1,267 @@
+# UltimateForm · Angular Material 21
+
+宿主需提供相容的 Angular core、common、forms 和 RxJS 7.8。所有公開元件、型別及驗證器都從 `ultimate-form` 引入。
+
+- 在全域 styles.css 載入一次 `@import '@angular/material/prebuilt-themes/azure-blue.css';`。已有 Material 3 主題可沿用。元件不設定 body 或品牌主題，不需要外部字型、圖示 CDN 或動畫 provider。
+- date 欄位需要 DateAdapter。參閱 宿主的 app.config.ts，從 `@angular/material/core` 引入 `provideNativeDateAdapter` 並加入 application providers。也可提供等效的 Date adapter。
+
+## 簡單表單與回填
+
+以下元件可放在宿主專案的 `src/app/` 下。
+
+```ts
+import { Component } from '@angular/core';
+import { UltimateForm, FieldConfig, FormValues, ValidateOn,
+  isEmailValidator, optional, fieldsMatchValidator } from 'ultimate-form';
+
+@Component({
+  selector: 'app-profile-example',
+  imports: [UltimateForm],
+  template: `
+    <app-ultimate-form #form [fields]="fields" [initialValues]="record"
+      [multiFieldValidators]="rules" [validateOn]="mode"
+      [isButtonVisible]="true" [isDisplayNameVisible]="true"
+      submitLabel="儲存" (submit)="save($event)" />
+  `
+})
+export class ProfileExample {
+  mode = ValidateOn.Submit;
+  record = { name: 'Demo', email: null };
+  fields: FieldConfig[] = [
+    { name: 'name', required: true },
+    { name: 'email', validators: [optional(isEmailValidator)] },
+    { name: 'repeat', displayName: '再次輸入信箱' }
+  ];
+  rules = [fieldsMatchValidator(this.fields[1], this.fields[2])];
+  saved?: FormValues;
+  save(values: FormValues) { this.saved = values; }
+}
+```
+
+若改用外部按鈕，將上例的 `[isButtonVisible]` 改為 `false`，在元件外放置 `<button type="button" mat-flat-button (click)="form.submitForm()">儲存</button>`，並將 `MatButtonModule` 從 `@angular/material/button` 加到宿主 imports。勿巢狀 form。內建按鈕隱藏時 Enter 不會自動送出。Stepper 的下一步只呼叫 `validate()`，失敗呼叫 `focusFirstInvalid()`，成功才前進。跨實例規則由宿主驗證。
+
+### Sections 與 responsive Grid
+
+`sections` 將欄位分成具標題與描述的區段。欄位使用 12 欄 CSS Grid，`layout.colSpan` 可用固定數字或 `{ mobile, tablet, desktop }` 設定 responsive 跨欄數。舊的 `fields` / `flexDirection` API 仍可使用。
+
+UltimateForm 同時實作 `ControlValueAccessor`，可直接搭配 `formControlName`。`arrays` input 使用 `FormArrayConfig[]` 建立可新增/移除的重複 item，每個 item 使用 Angular `FormArray<FormGroup>`，提交值形狀為 `FormValues[]`。
+
+元件也註冊 Angular `NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS`。使用 `formControlName` 放入外層 `FormGroup` 後，外層會同步 `pending`、`valid`、`invalid` 與 `errors`：
+
+```ts
+const usernameAvailable: AsyncValidator = {
+  errorMessage: '使用者名稱已被使用。',
+  checkFn: async (value) => value !== 'admin',
+};
+
+fields = [{ name: 'username', asyncValidators: [usernameAvailable] }];
+form = new FormGroup({
+  profile: new FormControl<FormValues>({ username: '' }, { nonNullable: true }),
+});
+```
+
+```html
+<div [formGroup]="form">
+  <app-ultimate-form formControlName="profile" [fields]="fields"
+    [isButtonVisible]="false" [isDisplayNameVisible]="true"
+    [validateOn]="validateOn.Change" />
+</div>
+<span>{{ form.status }} / pending={{ form.pending }}</span>
+<pre>{{ form.controls.profile.errors | json }}</pre>
+```
+
+`AsyncValidator.checkFn` 可回傳 `Promise<boolean>` 或 `Observable<boolean>`。驗證期間外層控制項為 `PENDING`，完成後依結果變為 `VALID` 或 `INVALID`；錯誤會放在 `form.controls.profile.errors?.ultimateForm`。
+
+### FormArray item 的 async validator
+
+`FormArrayConfig.itemFields` 使用與一般欄位相同的 `FieldConfig`，可直接設定 `asyncValidators`。每個 item 會獨立驗證，任一 item 等待時，包含它的 `UltimateForm` 與外層 `formControlName` 會進入 `PENDING`。
+
+```ts
+const emailAvailable: AsyncValidator = {
+  errorMessage: 'Email 已被使用。',
+  checkFn: async (value) => value !== 'taken@example.com',
+};
+
+arrays: FormArrayConfig[] = [{
+  name: 'attendees',
+  minItems: 1,
+  itemFields: [
+    { name: 'name', required: true },
+    { name: 'email', required: true, asyncValidators: [emailAvailable] },
+  ],
+}];
+```
+
+若要驗證跨 item 規則，可在 `FormArrayConfig.asyncValidators` 接收整個 items 陣列：
+
+```ts
+arrays = [{
+  name: 'attendees',
+  asyncValidators: [{
+    errorMessage: '參加者 email 不可重複。',
+    checkFn: async (items) => {
+      const emails = items.map((item) => String(item.email).trim().toLowerCase()).filter(Boolean);
+      return emails.length === new Set(emails).size;
+    },
+  }],
+  itemFields: [{ name: 'email' }],
+}];
+```
+
+陣列層級錯誤會使用 `index: -1`，例如：
+
+```ts
+form.controls.registration.errors?.ultimateForm.arrayErrors.attendees;
+// [{ index: -1, fields: {}, messages: ['參加者 email 不可重複。'] }]
+```
+
+`FormArrayField.formArray` 也會同步原生 Angular status 與 errors：
+
+```ts
+arrayField.formArray.pending;
+arrayField.formArray.invalid;
+arrayField.formArray.errors?.ultimateForm.arrayErrors;
+arrayField.formArray.at(0).get('email')?.errors?.ultimateForm.messages;
+```
+
+async 驗證完成後，外層控制項的錯誤會包含陣列名稱：
+
+```ts
+form.controls.registration.errors?.ultimateForm.arrays;
+// ['attendees']
+```
+
+同一份錯誤也會保留具體的 item index、欄位名稱與訊息：
+
+```ts
+form.controls.registration.errors?.ultimateForm.arrayErrors.attendees;
+// [{ index: 0, fields: { email: ['Email 已被使用。'] } }]
+```
+
+Radio 與 checkbox 的 `choiceLayout.variant` 支援 `default`、`card`、`chip` 三種樣式。`card` 和 `chip` 仍使用原生 input，並支援 `columns`、`gap`、`description` 和 `caption`。
+
+## 公開型別
+
+```ts
+export type FormValue = string | string[] | FormValues | FormValues[];
+export interface FormValues { [key: string]: FormValue; }
+export type InputValues = Record<string, FormValue | null>;
+export type FieldErrors = Record<string, string[]>;
+export interface FieldOption {
+  label: string;
+  value: string;
+  disabled?: boolean;
+  description?: string;
+  caption?: string;
+  icon?: string;
+}
+export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
+export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+export type ChoiceVariant = 'default' | 'card' | 'chip';
+export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
+export interface ChoiceLayout {
+  variant?: ChoiceVariant;
+  columns?: ChoiceColumns;
+  gap?: string;
+}
+export interface FieldLayout {
+  colSpan?: ResponsiveColSpan;
+}
+export interface FieldConfig {
+  name: string;
+  displayName?: string;
+  type?: string;
+  hint?: string;
+  width?: string;
+  options?: string[] | FieldOption[];
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  visibleWhen?: (values: Readonly<FormValues>) => boolean;
+  requiredWhen?: (values: Readonly<FormValues>) => boolean;
+  placeholder?: string;
+  rows?: number;
+  validators?: Validator[];
+  asyncValidators?: AsyncValidator[];
+  layout?: FieldLayout;
+  choiceLayout?: ChoiceLayout;
+}
+export interface FormSection {
+  id: string;
+  title?: string;
+  description?: string;
+  fields: (FieldConfig | string)[];
+}
+export interface FormArrayConfig {
+  name: string;
+  displayName?: string;
+  itemFields: (FieldConfig | string)[];
+  initialItems?: InputValues[];
+  minItems?: number;
+  maxItems?: number;
+  addLabel?: string;
+  removeLabel?: string;
+  asyncValidators?: ArrayAsyncValidator[];
+}
+
+export interface Validator {
+  checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
+
+export type AsyncValidationResult = boolean | Promise<boolean> | Observable<boolean>;
+
+export interface AsyncValidator {
+  checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface ArrayAsyncValidator {
+  checkFn: (items: Readonly<FormValues[]>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface MultiFieldValidator extends Validator {
+  fieldsInvolved: string[];
+}
+
+export enum ValidateOn {
+  Submit = 'submit',
+  Change = 'change',
+}
+```
+
+`fields` 接受 `(FieldConfig | string)[]`。字串等同 text，預設標籤為 name。name 須非空且唯一，不可為 `__proto__`、`constructor`、`prototype`。未知類型、重複選項代碼和不存在的跨欄鍵會拋出設定錯誤。設定變更請提供新陣列或物件。條件與驗證函式需保持純函式。
+
+| type | 內容與值 |
+| --- | --- |
+| text、password、textarea | 原始字串，textarea 可指定 rows |
+| number | 字串，含 '0'、小數和空字串，使用 decimal inputmode |
+| select、dropdown、radio | 選項 value 字串，未選為空字串 |
+| checkbox | string[]，依選項排序並去重 |
+| date、time | 有效提交時為本地 YYYY-MM-DD、24 小時制 HH:mm 或空字串。草稿可包含未完成值 |
+
+選項可用字串陣列或 label/value 物件陣列，支援 disabled。缺少選項時保留原代碼並提示。沒有選項時使用空陣列。未指定 width 時採容器配置。
+
+## 輸入、事件與控制
+
+| 輸入 | 行為 |
+| --- | --- |
+| fields 或 sections、isButtonVisible、isDisplayNameVisible、validateOn | `fields` 與 `sections` 擇一；隱藏標籤仍提供可讀名稱 |
+| flexDirection、containerWidth、gapBetweenFields | 預設 column、100%、16px。row 可換行 |
+| initialValues、submitLabel | 預設 {}、Submit。null 轉為空值 |
+| globalValidators、multiFieldValidators | 預設無。checkFn 回傳 true 表示通過 |
+| readonly、disabled、submitting | 預設 false。任一為真即禁止提交，submitting 僅鎖定送出 |
+
+- `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
+- `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
+- `validityChange: boolean` 初次計算及整體有效性改變時通知。`dirtyChange: boolean` 只在首次編輯變為 true 及重設回 false 時通知。
+
+| 方法 | 用法 |
+| --- | --- |
+| getValues() / getSubmitValues() | 回傳 FormValues 快照。後者排除隱藏和停用欄，不觸發驗證或提交 |
+| setValues(values: InputValues, options?) / patchValues(values: InputValues, options?) | 全量替換缺鍵清空 / 局部改值。預設不改基準、dirty 或發送 valueChange，傳入 {emitEvent:true} 每批最多通知一次 |
+| reset(values?: InputValues) | 有值時建立新基準，省略時還原。清除 touched、dirty、提交嘗試和伺服器錯誤 |
+| touchAll() / validate() | 標記適用欄位 / 顯示錯誤並回傳 boolean |
+| submitForm() / focusFirstInvalid() | 統一提交並回傳 boolean / 聚焦可操作的第一個錯誤 |
+| setServerErrors(errors: FieldErrors) | 取代後端錯誤，例如 {email:['已使用']}。實際改值才清該欄。未知、空鍵和不可編輯欄錯誤顯示於摘要，以 {} 清除 |

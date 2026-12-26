@@ -1,0 +1,21 @@
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+  <fieldset [attr.aria-label]="displayName() || name()">
+    @if (isDisplayNameVisible()) {
+      <legend>{{ displayName() || name() }}</legend>
+    }
+    <mat-radio-group
+      [attr.aria-label]="displayName() || name()"
+      [value]="value()"
+      (change)="modify.emit($event.value)"
+    >
+      @for (o of options(); track o) {
+        <mat-radio-button [value]="o">{{ o }}</mat-radio-button>
+      }
+    </mat-radio-group>
+  </fieldset>
+  @if (error()) {
+    <small role="alert">{{ error() }}</small>
+  } @else if (hint()) {
+    <small>{{ hint() }}</small>
+  }
+</div>

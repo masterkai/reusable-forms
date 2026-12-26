@@ -1,0 +1,103 @@
+import { Observable } from 'rxjs';
+
+export type FormValue = string | string[] | FormValues | FormValues[];
+export interface FormValues {
+  [key: string]: FormValue;
+}
+export type InputValues = Record<string, FormValue | null>;
+export type FieldErrors = Record<string, string[]>;
+export interface FormArrayItemErrors {
+  index: number;
+  fields: FieldErrors;
+  messages?: string[];
+}
+export type FormArrayErrors = Record<string, FormArrayItemErrors[]>;
+export interface FieldOption {
+  label: string;
+  value: string;
+  disabled?: boolean;
+  description?: string;
+  caption?: string;
+  icon?: string;
+}
+
+export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
+export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+
+export type ChoiceVariant = 'default' | 'card' | 'chip';
+export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
+
+export interface ChoiceLayout {
+  variant?: ChoiceVariant;
+  columns?: ChoiceColumns;
+  gap?: string;
+}
+
+export interface FieldLayout {
+  colSpan?: ResponsiveColSpan;
+}
+
+export interface FieldConfig {
+  name: string;
+  displayName?: string;
+  type?: string;
+  hint?: string;
+  width?: string;
+  options?: string[] | FieldOption[];
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  visibleWhen?: (values: Readonly<FormValues>) => boolean;
+  requiredWhen?: (values: Readonly<FormValues>) => boolean;
+  placeholder?: string;
+  rows?: number;
+  validators?: Validator[];
+  asyncValidators?: AsyncValidator[];
+  layout?: FieldLayout;
+  choiceLayout?: ChoiceLayout;
+}
+
+export interface FormSection {
+  id: string;
+  title?: string;
+  description?: string;
+  fields: (FieldConfig | string)[];
+}
+
+export interface FormArrayConfig {
+  name: string;
+  displayName?: string;
+  itemFields: (FieldConfig | string)[];
+  initialItems?: InputValues[];
+  minItems?: number;
+  maxItems?: number;
+  addLabel?: string;
+  removeLabel?: string;
+  asyncValidators?: ArrayAsyncValidator[];
+}
+
+export interface Validator {
+  checkFn: (value: any) => boolean;
+  errorMessage: string;
+}
+
+export type AsyncValidationResult = boolean | Promise<boolean> | Observable<boolean>;
+
+export interface AsyncValidator {
+  checkFn: (value: any, values: Readonly<FormValues>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface ArrayAsyncValidator {
+  checkFn: (items: Readonly<FormValues[]>) => AsyncValidationResult;
+  errorMessage: string;
+}
+
+export interface MultiFieldValidator extends Validator {
+  fieldsInvolved: string[];
+}
+
+export enum ValidateOn {
+  Submit = 'submit',
+  Change = 'change',
+}
