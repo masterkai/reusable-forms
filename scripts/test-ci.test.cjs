@@ -37,6 +37,9 @@ test('keeps macOS runner acquisition outside the blocking CI workflow', () => {
   assert.match(blockingWorkflow, /os:\s*\[ubuntu-latest, windows-latest\]/);
   assert.match(macosWorkflow, /runs-on:\s*macos-15/);
   assert.match(macosWorkflow, /continue-on-error:\s*true/);
+  assert.match(macosWorkflow, /chrome-headless-shell/);
+  assert.match(macosWorkflow, /mac-arm64/);
+  assert.match(macosWorkflow, /CHROME_BIN: \$\{\{ steps\.chrome\.outputs\.chrome-path \}\}/);
   assert.doesNotMatch(macosWorkflow, /^(\s*)(push|pull_request):/m);
   assert.match(macosWorkflow, /workflow_dispatch:/);
   assert.match(macosWorkflow, /schedule:/);
