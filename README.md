@@ -189,6 +189,32 @@ const tokens = {
 
 可用 token：`primary`、`surface`、`surfaceMuted`、`text`、`textMuted`、`border`、`error`、`radius`、`fieldHeight`、`fieldPadding`、`focusRing`。未指定的 token 會回退到 Material theme 或套件預設值。
 
+### 條件式欄位與動態顯示
+
+`FieldConfig` 支援依表單值控制欄位：
+
+```ts
+const fields: FieldConfig[] = [
+  { name: 'accountType', type: 'radio', options: ['personal', 'company'] },
+  {
+    name: 'companyName',
+    visibleWhen: (values) => values.accountType === 'company',
+    preserveValue: false,
+  },
+  {
+    name: 'personalCode',
+    disabledWhen: (values) => values.accountType === 'company',
+  },
+];
+```
+
+- `visibleWhen` 為 `false` 時，欄位會隱藏，並略過驗證與提交。
+- `disabledWhen` 為 `true` 時，欄位會停用，並略過驗證與提交；值仍保留在 `getValues()`。
+- `preserveValue` 預設為 `true`。設定為 `false` 時，欄位隱藏後會清空值。
+- 條件會在欄位變更、`patchValues`、`reset` 與 CVA 回填後重新計算。
+
+條件函式應保持純函式。需要切換類型時清除敏感或不再適用的資料，使用 `preserveValue: false`；需要暫時隱藏但保留輸入時使用預設值。
+
 ### 為什麼使用 UltimateForm
 
 Angular Reactive Forms 提供完整的表單控制基礎；UltimateForm 則在其上封裝常見業務表單的 schema-driven UI。它適合快速建立一致、響應式、具驗證能力的 CRUD、報名與設定表單。
@@ -258,6 +284,8 @@ export interface FieldConfig {
   disabled?: boolean;
   readonly?: boolean;
   visibleWhen?: (values: Readonly<FormValues>) => boolean;
+  disabledWhen?: (values: Readonly<FormValues>) => boolean;
+  preserveValue?: boolean;
   requiredWhen?: (values: Readonly<FormValues>) => boolean;
   placeholder?: string;
   rows?: number;
@@ -503,7 +531,7 @@ control.errors?.ultimateForm.arrayErrors.attendees;
 ```
 
 - `valueChange: FormValues` 在真實編輯後傳完整快照。勿直接回綁 initialValues，也勿保存密碼。相同內容重送和已編輯時收到新資料都會保留輸入。切換紀錄要先確認再 reset。
-- `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交，暫存值保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。visibleWhen 暫時隱藏欄位，移除設定會清理該欄。
+- `submit: FormValues` 只在驗證通過後發出。隱藏或 disabled 的欄位略過驗證和提交；值是否保留由 `preserveValue` 決定，預設保留。欄位 readonly 跳過單欄規則，仍包含在提交資料中。
 - `validityChange: boolean` 初次計算及整體有效性改變時通知。`dirtyChange: boolean` 只在首次編輯變為 true 及重設回 false 時通知。
 - `pendingChange: boolean` 在 async validator 開始或完成時通知。
 

@@ -379,6 +379,50 @@ describe('UltimateForm', () => {
     set('disabled', true);
     expect(form.getSubmitValues()).toEqual({});
   });
+  it('supports disabledWhen and preserveValue for conditional fields', () => {
+    setup(
+      [
+        { name: 'accountType', type: 'radio', options: ['personal', 'company'] },
+        {
+          name: 'companyName',
+          visibleWhen: (values) => values['accountType'] === 'company',
+          preserveValue: false,
+        },
+        {
+          name: 'preservedNote',
+          visibleWhen: (values) => values['accountType'] === 'company',
+        },
+        {
+          name: 'personalCode',
+          disabledWhen: (values) => values['accountType'] === 'company',
+        },
+      ],
+      {
+        initialValues: {
+          accountType: 'personal',
+          companyName: 'Acme',
+          preservedNote: 'keep me',
+          personalCode: 'P-001',
+        },
+      },
+    );
+    expect(root.querySelector('#' + (form as any).rows[1].id)).toBeNull();
+    expect(form.getValues()['companyName']).toBe('');
+    expect(form.getValues()['preservedNote']).toBe('keep me');
+    expect((form as any).rows[3].control.disabled).toBeFalse();
+
+    form.patchValues({ accountType: 'company' });
+    fixture.detectChanges();
+    expect(root.querySelector('#' + (form as any).rows[1].id)).not.toBeNull();
+    expect((form as any).rows[3].control.disabled).toBeTrue();
+    expect(form.getSubmitValues()['personalCode']).toBeUndefined();
+
+    form.patchValues({ companyName: 'New Co' });
+    form.patchValues({ accountType: 'personal' });
+    fixture.detectChanges();
+    expect(form.getValues()['companyName']).toBe('');
+    expect(form.getValues()['preservedNote']).toBe('keep me');
+  });
   it('T10 independent radios and defensive snapshots', async () => {
     const fields = [
       { name: 'x', type: 'radio', options: ['yes'] },

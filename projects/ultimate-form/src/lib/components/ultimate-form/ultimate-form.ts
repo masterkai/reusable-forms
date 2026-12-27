@@ -169,6 +169,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private lastValidationSignature?: string;
   private lastPending = false;
   private asyncValidationWaiters = new Set<(errors: ValidationErrors | null) => void>();
+  private visibility = new Map<string, boolean>();
 
   protected get blocked() {
     return this.cvaDisabled || this.readonly() || this.disabled() || this.submitting();
@@ -294,7 +295,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     this.arrayValues[name] = structuredClone(value);
     this.setDirty(true);
     this.refresh();
-    const values = this.getValues();
+    let values = this.getValues();
     this.valueChange.emit(values);
     this.cvaOnChange(values);
   }
@@ -580,17 +581,30 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     return this.arrayFieldRefs?.toArray().find((field) => field.config().name === name);
   }
   private refresh() {
-    const values = this.getValues();
+    let values = this.getValues();
     const byName = new Map(this.rows.map((f) => [f.name, f]));
     const active = this.host.ownerDocument.activeElement;
     const local = new Map<Field, string[]>();
     this.summary = [];
     for (const f of this.rows) {
       const c = f.config;
-      f.visible = c.visibleWhen?.(values) ?? true;
+      const visible = c.visibleWhen?.(values) ?? true;
+      const wasVisible = this.visibility.get(f.name);
+      f.visible = visible;
+      const emptyValue = normalize(f, undefined);
+      if (!visible && c.preserveValue === false && (wasVisible !== false || !same(f.control.value, emptyValue))) {
+        this.cancelAsync(f.name);
+        delete this.server[f.name];
+        f.control.setValue(emptyValue, { emitEvent: false });
+      }
+      this.visibility.set(f.name, visible);
       f.locked = this.readonly() || !!c.readonly;
-      f.required = !!c.required || !!c.requiredWhen?.(values);
-        const disabled = this.cvaDisabled || this.disabled() || !!c.disabled || !f.visible;
+      const disabled =
+        this.cvaDisabled ||
+        this.disabled() ||
+        !!c.disabled ||
+        !!c.disabledWhen?.(values) ||
+        !f.visible;
       if (disabled !== f.control.disabled) {
         if (disabled) f.control.disable({ emitEvent: false });
         else f.control.enable({ emitEvent: false });
@@ -598,6 +612,21 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       f.missing = f.choice
         ? f.selection.filter((code) => code && !f.options.some((o) => o.value === code))
         : [];
+    }
+    values = this.getValues();
+    for (const f of this.rows) {
+      const c = f.config;
+      const disabled =
+        this.cvaDisabled ||
+        this.disabled() ||
+        !!c.disabled ||
+        !!c.disabledWhen?.(values) ||
+        !f.visible;
+      if (disabled !== f.control.disabled) {
+        if (disabled) f.control.disable({ emitEvent: false });
+        else f.control.enable({ emitEvent: false });
+      }
+      f.required = !!c.required || !!c.requiredWhen?.(values);
       const errors: string[] = [];
       local.set(f, errors);
       if (!f.editable) continue;

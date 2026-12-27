@@ -62,6 +62,9 @@ export interface FieldConfig {
   disabled?: boolean;
   readonly?: boolean;
   visibleWhen?: (values: Readonly<FormValues>) => boolean;
+  disabledWhen?: (values: Readonly<FormValues>) => boolean;
+  /** Keep the current value while hidden. Defaults to true for backwards compatibility. */
+  preserveValue?: boolean;
   requiredWhen?: (values: Readonly<FormValues>) => boolean;
   placeholder?: string;
   rows?: number;

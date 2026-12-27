@@ -84,10 +84,29 @@ export class App {
       },
       fields: [
         {
+          name: 'accountType',
+          displayName: 'Account Type',
+          type: 'radio',
+          options: [
+            { value: 'personal', label: 'Personal' },
+            { value: 'company', label: 'Company' },
+          ],
+          choiceLayout: { variant: 'chip', columns: { mobile: 1, desktop: 2 } },
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 }, order: { desktop: 1 } },
+        },
+        {
           name: 'name',
           hint: '輸入 admin 可觀察非同步驗證錯誤。',
           asyncValidators: [this.nameAvailabilityValidator],
-          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 }, order: { desktop: 2 } },
+        },
+        {
+          name: 'companyName',
+          displayName: 'Company Name',
+          visibleWhen: (values) => values['accountType'] === 'company',
+          preserveValue: false,
+          placeholder: '只在 Company 類型顯示',
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 }, order: { desktop: 3 } },
         },
         {
           name: 'myFavoriteFruit',
@@ -113,6 +132,13 @@ export class App {
             rowSpan: { desktop: 2 },
             order: { mobile: 4, desktop: 5 },
           },
+        },
+        {
+          name: 'personalCode',
+          displayName: 'Personal Code',
+          disabledWhen: (values) => values['accountType'] === 'company',
+          hint: '選擇 Company 時會立即停用，但值仍保留。',
+          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
         },
         {
           name: 'age',

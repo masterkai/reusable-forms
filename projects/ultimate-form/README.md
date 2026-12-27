@@ -158,6 +158,32 @@ form = new FormGroup({
 
 `AsyncValidator.checkFn` 可回傳 `Promise<boolean>` 或 `Observable<boolean>`。驗證期間外層控制項為 `PENDING`，完成後依結果變為 `VALID` 或 `INVALID`；錯誤會放在 `form.controls.profile.errors?.ultimateForm`。
 
+### 條件式欄位與動態顯示
+
+欄位可依目前表單值動態控制顯示、停用與值的生命週期：
+
+```ts
+const fields: FieldConfig[] = [
+  { name: 'accountType', type: 'radio', options: ['personal', 'company'] },
+  {
+    name: 'companyName',
+    visibleWhen: (values) => values.accountType === 'company',
+    preserveValue: false,
+  },
+  {
+    name: 'personalCode',
+    disabledWhen: (values) => values.accountType === 'company',
+  },
+];
+```
+
+- `visibleWhen(values)` 回傳 `false` 時，欄位不渲染、不參與驗證與提交。
+- `disabledWhen(values)` 回傳 `true` 時，欄位會停用、不參與驗證與提交，但值仍保留在 `getValues()`。
+- `preserveValue` 預設為 `true`，隱藏後重新顯示會保留原值；設定為 `false` 時，欄位一旦隱藏會清空值，重新顯示時從空值開始。
+- 條件函式會在欄位值變更、`patchValues`、`reset` 與外層 CVA 寫值後重新計算。
+
+條件函式應保持純函式，不要在函式內修改表單或呼叫 API。若要讓隱藏欄位重新出現後保留輸入，使用預設的 `preserveValue`；若切換類型後資料不應殘留，使用 `preserveValue: false`。
+
 ### FormArray item 的 async validator
 
 `FormArrayConfig.itemFields` 使用與一般欄位相同的 `FieldConfig`，可直接設定 `asyncValidators`。每個 item 會獨立驗證，任一 item 等待時，包含它的 `UltimateForm` 與外層 `formControlName` 會進入 `PENDING`。
