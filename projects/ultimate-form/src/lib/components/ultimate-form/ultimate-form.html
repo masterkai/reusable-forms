@@ -100,6 +100,9 @@
             [field]="f"
             [showLabel]="isDisplayNameVisible()"
             [renderMode]="renderMode()"
+            [loading]="f.pending"
+            [disabled]="f.disabled"
+            [readonly]="f.readonly"
             (lifecycle)="customFieldLifecycle($event)"
           />
         } @else if (f.type === 'radio' || f.type === 'checkbox') {

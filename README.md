@@ -210,6 +210,16 @@ bootstrapApplication(App, {
 
 事件型別為 `UltimateFieldLifecycleEvent`。FormArray item 事件會額外帶上 `arrayName` 與 `itemIndex`。自訂欄位可使用 `f.focus()` 聚焦主要控制項；`focusFirstInvalid()` 也會尋找 `input`、`textarea`、`button`、`mat-select`、`[data-uf-focus-target]` 或 tabindex target。若元件有多個互動元素，請在預設錯誤輸入上加上 `data-uf-focus-target`，讓錯誤 focus 結果穩定。
 
+自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
+
+```ts
+@Input() loading = false;
+@Input() disabled = false;
+@Input() readonly = false;
+```
+
+FormArray item 會套用相同的狀態同步規則。自訂元件應將 `disabled` 傳給互動元素、以 `loading` 顯示等待狀態，並在 `readonly` 時阻止修改但保留值。
+
 `designTokens` 會轉成 `--uf-*` CSS custom properties，styled 與 headless mode 都能讀取：
 
 ```ts

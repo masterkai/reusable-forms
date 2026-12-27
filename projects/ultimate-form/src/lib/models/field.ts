@@ -43,6 +43,7 @@ export class Field {
 	locked = false;
 	required = false;
 	missing: string[] = [];
+	pending = false;
 	badTime = false;
 	focusHandler: () => boolean = () => false;
 	matcher = { isErrorState: () => this.errors.length > 0 };
@@ -63,6 +64,14 @@ export class Field {
 
 	get editable() {
 		return this.active && !this.locked;
+	}
+
+	get disabled() {
+		return this.control.disabled;
+	}
+
+	get readonly() {
+		return this.locked;
 	}
 
 	get choice() {

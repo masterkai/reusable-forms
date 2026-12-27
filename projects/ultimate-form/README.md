@@ -109,6 +109,16 @@ onFieldLifecycle(event: UltimateFieldLifecycleEvent) {
 
 `UltimateFieldContext.focus()` 會聚焦自訂欄位的主要 focus target；`focusFirstInvalid()` 也會支援自訂元件。一般自訂元件只要輸出可 focus 的 `input`、`textarea` 或 `button`；若有多個互動元素，請在錯誤時應聚焦的元素加上 `data-uf-focus-target`。因此自訂欄位可沿用 UltimateForm 的 touched、error summary、FormArray error focus 與 accessibility 流程。
 
+自訂欄位元件另外會收到 `loading`、`disabled`、`readonly` 三個 input：
+
+```ts
+@Input() loading = false;  // 欄位 async validator 正在執行
+@Input() disabled = false; // control 或表單目前不可操作
+@Input() readonly = false; // 保留值但不可編輯
+```
+
+這三個 input 會同步到一般欄位與 FormArray item；同樣狀態也可從 `f.pending`、`f.disabled`、`f.readonly` 取得。請將 `disabled` 傳給按鈕或輸入控制項，使用 `loading` 呈現 spinner/aria-busy，並在 `readonly` 時停止寫入。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

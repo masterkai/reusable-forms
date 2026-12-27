@@ -36,6 +36,9 @@ class RegistryTextField {
   @Input({ required: true }) f!: any;
   @Input() showLabel = true;
   @Input() renderMode = 'styled';
+  @Input() loading = false;
+  @Input() disabled = false;
+  @Input() readonly = false;
 }
 
 @Component({
@@ -1110,6 +1113,29 @@ describe('UltimateForm', () => {
     const hostFixture = TestBed.createComponent(RegistryProviderHost);
     hostFixture.detectChanges();
     expect((hostFixture.nativeElement as HTMLElement).querySelector('[data-test-registry-field]')).not.toBeNull();
+  });
+  it('synchronizes loading, disabled and readonly inputs for custom fields', async () => {
+    const available: AsyncValidator = {
+      errorMessage: 'Not available',
+      checkFn: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return true;
+      },
+    };
+    setup([{ name: 'name', type: 'text', asyncValidators: [available] }], {
+      customFields: { text: RegistryTextField },
+    });
+    const custom = fixture.debugElement.query(By.directive(RegistryTextField)).componentInstance as RegistryTextField;
+    expect(custom.loading).toBeTrue();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(custom.loading).toBeFalse();
+
+    set('disabled', true);
+    expect(custom.disabled).toBeTrue();
+    set('disabled', false);
+    set('readonly', true);
+    expect(custom.readonly).toBeTrue();
   });
   it('emits custom field lifecycle events and focuses its registered error target', () => {
     fixture = TestBed.createComponent(UltimateForm);

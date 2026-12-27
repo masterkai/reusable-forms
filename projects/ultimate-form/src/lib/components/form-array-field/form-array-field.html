@@ -47,6 +47,9 @@
                   [component]="customField"
                   [field]="f"
                   [renderMode]="renderMode()"
+                  [loading]="f.pending"
+                  [disabled]="f.disabled"
+                  [readonly]="f.readonly"
                   (lifecycle)="customFieldLifecycle($event, index)"
                 />
               } @else {

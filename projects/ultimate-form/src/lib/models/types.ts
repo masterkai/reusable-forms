@@ -112,6 +112,9 @@ export interface UltimateFieldContext {
   required: boolean;
   locked: boolean;
   missing: string[];
+  pending: boolean;
+  disabled: boolean;
+  readonly: boolean;
   /** Focus the field's primary focus target and return whether focus succeeded. */
   focus: () => boolean;
 }

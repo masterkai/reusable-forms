@@ -294,12 +294,14 @@ export class FormArrayField implements OnChanges, OnDestroy {
       const values = Object.fromEntries(item.fields.map((field) => [field.name, field.control.value]));
       for (const field of item.fields) {
         field.visible = field.config.visibleWhen?.(values) ?? true;
+        field.locked = this.readonly() || !!field.config.readonly;
         field.required = !!field.config.required || !!field.config.requiredWhen?.(values);
         const errors = field.editable ? validateField(field, []) : [];
         const rules = field.editable ? (field.config.asyncValidators ?? []) : [];
         if (!errors.length && rules.length) this.startAsyncValidation(field, rules, values);
         else this.cancelAsync(field);
         const asyncErrors = this.asyncErrors.get(field) ?? [];
+        field.pending = this.asyncPending.has(field);
         field.errors = [...new Set([...errors, ...asyncErrors])];
         if (field.errors.length || this.asyncPending.has(field)) valid = false;
       }

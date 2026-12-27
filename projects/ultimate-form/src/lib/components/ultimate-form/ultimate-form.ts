@@ -689,6 +689,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
         this.cancelAsync(f.name);
       }
       const asyncErrors = this.asyncErrors[f.name] ?? [];
+      f.pending = this.asyncPending.has(f.name);
       const show =
         this.attempted ||
         (this.validateOn() === ValidateOn.Change && (f.control.dirty || f.control.touched));

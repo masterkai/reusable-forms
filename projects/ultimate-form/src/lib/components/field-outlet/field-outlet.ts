@@ -14,10 +14,20 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
   field = input.required<Field>();
   showLabel = input(true);
   renderMode = input<UltimateFormRenderMode>('styled');
+  loading = input(false);
+  disabled = input(false);
+  readonly = input(false);
   lifecycle = output<UltimateFieldLifecycleEvent>();
 
   inputs() {
-    return { f: this.field(), showLabel: this.showLabel(), renderMode: this.renderMode() };
+    return {
+      f: this.field(),
+      showLabel: this.showLabel(),
+      renderMode: this.renderMode(),
+      loading: this.loading(),
+      disabled: this.disabled(),
+      readonly: this.readonly(),
+    };
   }
 
   ngAfterViewInit() {
