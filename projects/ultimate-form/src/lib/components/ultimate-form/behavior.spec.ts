@@ -1493,11 +1493,11 @@ describe('UltimateForm', () => {
     toggle.click();
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect((form as any).summaryIsExpanded).toBeFalse();
+    expect((form as any).summaryIsExpanded()).toBeFalse();
     toggle.click();
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect((form as any).summaryIsExpanded).toBeTrue();
+    expect((form as any).summaryIsExpanded()).toBeTrue();
     expect(form.validate()).toBeFalse();
   });
   it('emits custom field lifecycle events and focuses its registered error target', async () => {

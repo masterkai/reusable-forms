@@ -520,6 +520,19 @@ export enum ValidateOn {
 
 ## 輸入、事件與控制
 
+### Angular signal API
+
+UltimateForm 的 Angular 元件邊界已採 signal-first 寫法：`input()`／`input.required()`、`output()`、`viewChild()` 和 `viewChildren()`。自訂欄位的 signal input 必須以函式讀取：
+
+```ts
+export class CustomField {
+  f = input.required<UltimateFieldContext>();
+  showLabel = input(true);
+}
+```
+
+template 中使用 `f().label` 與 `showLabel()`。ControlValueAccessor 的 change/touched callback 和 Reactive Forms 的 `FormControl` 不會被改成 signal，因為它們是 Angular Forms 的控制器協定；元件內部會變動且由 template 讀取的錯誤摘要狀態則使用 signal。
+
 | 輸入 | 行為 |
 | --- | --- |
 | fields 或 sections、isButtonVisible、isDisplayNameVisible、validateOn | `fields` 與 `sections` 擇一；隱藏標籤仍提供可讀名稱 |

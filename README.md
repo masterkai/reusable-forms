@@ -740,6 +740,20 @@ control.errors?.ultimateForm.arrayErrors.attendees;
 - ValidateOn.Submit 在嘗試提交或 validate 後顯示錯誤，ValidateOn.Change 在互動或失焦時顯示。兩者皆即時計算有效性。跨欄規則以 fieldsInvolved 對應錯誤，涉及隱藏或停用欄位時暫停。
 - 舊版初始化時可能發出 valueChange。現在初始化不發草稿事件，讀取起始值請用 getValues。
 
+## Signal-first Angular API
+
+Angular 21 版本的元件邊界採用 signal API：公開輸入使用 `input()`／`input.required()`，事件使用 `output()`，動態欄位查詢使用 `viewChild()`／`viewChildren()`。自訂欄位元件可直接使用 signal input：
+
+```ts
+export class RatingField {
+  f = input.required<UltimateFieldContext>();
+  disabled = input(false);
+  value = signal('');
+}
+```
+
+template 讀取 signal 時要呼叫它，例如 `f().label`、`disabled()`。CVA 的 `registerOnChange`、`registerOnTouched` callback 仍保留為 Angular Forms 協定；`FormControl`、`Field` 與 async subscription 也維持原生／命令式模型，不以 signal 包裝，避免破壞 Reactive Forms API。錯誤摘要的項目、焦點項目與折疊狀態則使用 signal，確保互動更新能在 signal-driven 或 zoneless 變更偵測下正確反映。
+
 ## 驗證與後續
 
 ```sh

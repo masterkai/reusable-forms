@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   forwardRef,
   input,
   signal,
@@ -167,9 +168,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private lastValid?: boolean;
   private server: FieldErrors = {};
   protected summary: string[] = [];
-  protected summaryItems: UltimateFormErrorSummaryItem[] = [];
-  protected activeSummaryId?: string;
-  protected summaryCollapsed = false;
+  protected summaryItems = signal<UltimateFormErrorSummaryItem[]>([]);
+  protected activeSummaryId = signal<string | undefined>(undefined);
+  protected summaryCollapsed = signal(false);
   protected summaryGroupEnabled = signal<Record<UltimateFormErrorSummarySource, boolean>>({
     sync: true,
     async: true,
@@ -601,7 +602,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     return !!target;
   }
   protected focusSummaryItem(item: UltimateFormErrorSummaryItem) {
-    this.activeSummaryId = item.id;
+    this.activeSummaryId.set(item.id);
     const summaryButtonId = this.summaryButtonId(item.id);
     this.host.ownerDocument
       .querySelector<HTMLElement>('[aria-current="true"][id^="uf-summary-"]')
@@ -640,7 +641,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   protected get visibleSummaryItems() {
     const groups = new Set(this.errorSummaryGroups());
-    return this.summaryItems.filter(
+    return this.summaryItems().filter(
       (item) => groups.has(item.source) && this.summaryGroupEnabled()[item.source],
     );
   }
@@ -653,7 +654,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
         source === 'server' ? 'Server 錯誤' : '陣列錯誤';
   }
   protected summaryGroupCount(source: UltimateFormErrorSummarySource) {
-    return this.summaryItems.filter((item) => item.source === source).length;
+    return this.summaryItems().filter((item) => item.source === source).length;
   }
   protected isSummaryGroupEnabled(source: UltimateFormErrorSummarySource) {
     return this.summaryGroupEnabled()[source];
@@ -664,11 +665,11 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       [source]: !groups[source],
     }));
   }
-  protected get summaryIsExpanded() {
-    return this.errorSummaryExpanded() && !this.summaryCollapsed;
-  }
+  protected summaryIsExpanded = computed(
+    () => this.errorSummaryExpanded() && !this.summaryCollapsed(),
+  );
   protected toggleSummaryExpanded() {
-    if (this.errorSummaryCollapsible()) this.summaryCollapsed = !this.summaryCollapsed;
+    if (this.errorSummaryCollapsible()) this.summaryCollapsed.update((collapsed) => !collapsed);
   }
   protected restoreSummaryFocus(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
@@ -890,13 +891,13 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private scheduleSummaryItems(items: UltimateFormErrorSummaryItem[]) {
     this.pendingSummaryItems = [...items];
     if (!Object.keys(this.arrayErrors).length) {
-      this.summaryItems = [...this.pendingSummaryItems];
+      this.summaryItems.set([...this.pendingSummaryItems]);
       return;
     }
     if (this.summaryUpdateScheduled) return;
     this.summaryUpdateScheduled = true;
     queueMicrotask(() => {
-      this.summaryItems = [...this.pendingSummaryItems];
+      this.summaryItems.set([...this.pendingSummaryItems]);
       this.summaryUpdateScheduled = false;
     });
   }
