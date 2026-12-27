@@ -10,6 +10,7 @@ import {
   SimpleChanges,
   ViewChildren,
   QueryList,
+  Type,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -50,9 +51,11 @@ import {
   FormArrayItemLifecycleEvent,
   UltimateFormDesignTokens,
   UltimateFormRenderMode,
+  UltimateFieldRegistry,
 } from '../../models/types';
-import { NgTemplateOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { FormArrayField } from '../form-array-field/form-array-field';
+import { ULTIMATE_FORM_FIELD_REGISTRY } from '../../field-registry';
 
 class UltimateFormSyncValidator implements AngularFormValidator {
   private readonly form = inject(forwardRef(() => UltimateForm));
@@ -81,6 +84,7 @@ class UltimateFormAsyncValidator implements AngularAsyncValidator {
 @Component({
   selector: 'app-ultimate-form',
   imports: [
+    NgComponentOutlet,
     NgTemplateOutlet,
     FormArrayField,
     MatButtonModule,
@@ -125,6 +129,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   gapBetweenFields = input('16px');
   renderMode = input<UltimateFormRenderMode>('styled');
   designTokens = input<UltimateFormDesignTokens>({});
+  customFields = input<UltimateFieldRegistry>({});
   globalValidators = input<Validator[]>();
   globalAsyncValidators = input<AsyncValidator[]>();
   multiFieldValidators = input<MultiFieldValidator[]>();
@@ -170,6 +175,21 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private lastPending = false;
   private asyncValidationWaiters = new Set<(errors: ValidationErrors | null) => void>();
   private visibility = new Map<string, boolean>();
+  private readonly globalFieldRegistries = inject(ULTIMATE_FORM_FIELD_REGISTRY);
+
+  protected resolveFieldComponent(field: Field): Type<unknown> | null {
+    return this.customFields()[field.type] ??
+      [...this.globalFieldRegistries].reverse().find((registry) => registry[field.type])?.[field.type] ??
+      null;
+  }
+
+  protected customFieldInputs(field: Field) {
+    return { f: field, showLabel: this.isDisplayNameVisible(), renderMode: this.renderMode() };
+  }
+
+  private hasRegisteredField(type: string) {
+    return !!this.customFields()[type] || this.globalFieldRegistries.some((registry) => !!registry[type]);
+  }
 
   protected get blocked() {
     return this.cvaDisabled || this.readonly() || this.disabled() || this.submitting();
@@ -344,7 +364,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
           'textarea',
           'date',
           'time',
-        ].includes(type)
+        ].includes(type) && !this.hasRegisteredField(type)
       )
         throw Error(name + ': unsupported type ' + type);
       const options = (config.options ?? []).map((o) =>

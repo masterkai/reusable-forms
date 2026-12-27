@@ -42,6 +42,9 @@
         @for (f of item.fields; track f.id) {
           @if (f.visible) {
             <div class="array-field" [id]="f.id">
+              @if (resolveFieldComponent(f); as customField) {
+                <ng-container *ngComponentOutlet="customField; inputs: customFieldInputs(f)" />
+              } @else {
               @switch (f.type) {
                 @case ('select') {
                   <uf-select-field [f]="f" [renderMode]="renderMode()" />
@@ -61,6 +64,7 @@
                 @default {
                   <uf-text-field [f]="f" [renderMode]="renderMode()" />
                 }
+              }
               }
               @for (msg of f.errors; track msg) {
                 <small class="error">{{ msg }}</small>

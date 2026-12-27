@@ -169,6 +169,33 @@ sections: FormSection[] = [
 
 Headless mode 會輸出原生 `input`、`textarea`、`select`、`radio` 與 `checkbox`，但仍保留 Reactive Forms binding、CVA、驗證、ARIA、disabled／readonly 與 focus 行為。它不會輸出 Material `mat-form-field`，適合搭配 Tailwind、Bootstrap 或產品自訂 CSS；目前套件的 Angular Material peer dependency 仍保留，以維持 styled mode 的相容性。
 
+### Field registry：自訂欄位元件與區域覆寫
+
+使用 `provideUltimateFormFields` 註冊全域欄位元件，或將 registry 傳給單一 `UltimateForm` 的 `customFields`。區域 registry 優先於全域 registry，也能覆寫內建的 `text`、`select`、`radio` 或其他 type。
+
+```ts
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  template: `<input [formControl]="f.control" [attr.aria-label]="f.label" />`,
+})
+export class CurrencyField {
+  @Input({ required: true }) f!: UltimateFieldContext;
+  @Input() showLabel = true;
+  @Input() renderMode: UltimateFormRenderMode = 'styled';
+}
+
+bootstrapApplication(App, {
+  providers: [provideUltimateFormFields({ currency: CurrencyField })],
+});
+```
+
+```html
+<app-ultimate-form [fields]="fields" [customFields]="{ text: LocalTextField }" />
+```
+
+`f.control` 是 UltimateForm 管理的原生控制項；自訂元件不應另建一份表單狀態。registry 同樣套用於 `FormArray` item，因此 validators、CVA、pending、disabled/readonly 與 focus 行為仍會同步。Demo 的 Headless 頁面包含一個以 registry 注入的評分欄位。
+
 `designTokens` 會轉成 `--uf-*` CSS custom properties，styled 與 headless mode 都能讀取：
 
 ```ts

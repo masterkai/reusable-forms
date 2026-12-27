@@ -1,4 +1,5 @@
-import { Component, ElementRef, inject, input, output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, inject, input, output, OnChanges, OnDestroy, SimpleChanges, Type } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { Field, normalize, validateField } from '../../models/field';
@@ -13,7 +14,9 @@ import {
   FormValues,
   InputValues,
   UltimateFormRenderMode,
+  UltimateFieldRegistry,
 } from '../../models/types';
+import { ULTIMATE_FORM_FIELD_REGISTRY } from '../../field-registry';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
 import { CheckboxField } from '../checkbox-field/checkbox-field';
@@ -35,6 +38,7 @@ let nextArrayItemId = 0;
   selector: 'uf-form-array-field',
   imports: [
     ReactiveFormsModule,
+    NgComponentOutlet,
     MatButtonModule,
     TextField,
     SelectField,
@@ -52,6 +56,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   disabled = input(false);
   readonly = input(false);
   renderMode = input<UltimateFormRenderMode>('styled');
+  customFields = input<UltimateFieldRegistry>({});
   valueChange = output<FormValues[]>();
   validityChange = output<boolean>();
   pendingChange = output<boolean>();
@@ -74,6 +79,17 @@ export class FormArrayField implements OnChanges, OnDestroy {
   private arrayAsyncSnapshot?: string;
   private arrayAsyncSubscription?: Subscription;
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly globalFieldRegistries = inject(ULTIMATE_FORM_FIELD_REGISTRY);
+
+  protected resolveFieldComponent(field: Field): Type<unknown> | null {
+    return this.customFields()[field.type] ??
+      [...this.globalFieldRegistries].reverse().find((registry) => registry[field.type])?.[field.type] ??
+      null;
+  }
+
+  protected customFieldInputs(field: Field) {
+    return { f: field, showLabel: true, renderMode: this.renderMode() };
+  }
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['config'] || changes['initialItems']) {

@@ -249,6 +249,31 @@ main {
   border: 1px solid #e2dcef;
   border-radius: 10px;
 }
+.rating-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--uf-text, #1f2937);
+  font-weight: 600;
+}
+.rating-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rating-option {
+  min-width: 38px;
+  min-height: 38px;
+  border: 1px solid var(--uf-border, #c4b5fd);
+  border-radius: 999px;
+  background: var(--uf-surface, #fff);
+  color: var(--uf-text, #1f2937);
+  cursor: pointer;
+}
+.rating-option.selected {
+  border-color: var(--uf-primary, #7c3aed);
+  background: var(--uf-primary, #7c3aed);
+  color: #fff;
+}
 @media (max-width: 500px) {
   .site-header {
     padding: 14px 16px;

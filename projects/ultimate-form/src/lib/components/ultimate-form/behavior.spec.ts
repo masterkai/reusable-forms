@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -19,7 +19,42 @@ import {
   isNotEmptyValidator,
   checkboxNotEmptyValidator,
   fieldsMatchValidator,
+  provideUltimateFormFields,
 } from '../../../public-api';
+
+@Component({
+  standalone: true,
+  template: `
+    <div data-test-registry-field>
+      <span>{{ f.label }}</span>
+      <input [formControl]="f.control" />
+    </div>
+  `,
+  imports: [ReactiveFormsModule],
+})
+class RegistryTextField {
+  @Input({ required: true }) f!: any;
+  @Input() showLabel = true;
+  @Input() renderMode = 'styled';
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  providers: [provideUltimateFormFields({ registered: RegistryTextField })],
+  template: `
+    <app-ultimate-form
+      [fields]="fields"
+      [isButtonVisible]="false"
+      [isDisplayNameVisible]="true"
+      [validateOn]="mode"
+    />
+  `,
+})
+class RegistryProviderHost {
+  readonly mode = ValidateOn.Change;
+  readonly fields: FieldConfig[] = [{ name: 'custom', type: 'registered' }];
+}
 
 @Component({
   standalone: true,
@@ -1063,6 +1098,18 @@ describe('UltimateForm', () => {
     expect(form.validate()).toBeTrue();
     expect(root.textContent).not.toContain('already taken');
     expect(pending.calls.allArgs()).toEqual([[false], [true], [false], [true], [false]]);
+  });
+  it('renders a registered local field and lets it override a built-in type', () => {
+    setup([{ name: 'name', type: 'text' }], { customFields: { text: RegistryTextField } });
+    expect(root.querySelector('[data-test-registry-field]')).not.toBeNull();
+    expect(root.querySelector('mat-form-field')).toBeNull();
+    type('registered');
+    expect(form.getValues()['name']).toBe('registered');
+  });
+  it('resolves a field from the application-level registry provider', () => {
+    const hostFixture = TestBed.createComponent(RegistryProviderHost);
+    hostFixture.detectChanges();
+    expect((hostFixture.nativeElement as HTMLElement).querySelector('[data-test-registry-field]')).not.toBeNull();
   });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {

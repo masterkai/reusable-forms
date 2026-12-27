@@ -74,6 +74,29 @@ sections: FormSection[] = [{
 
 `renderMode` 預設為 `styled`。設定為 `headless` 後，欄位會輸出原生 `input`、`textarea`、`select`、radio 和 checkbox，不輸出 Material field shell；Reactive Forms、CVA、validators、ARIA、disabled／readonly 與 focus 行為仍由 UltimateForm 管理。
 
+### Field registry：自訂欄位元件與區域覆寫
+
+`provideUltimateFormFields` 可註冊全域欄位元件，`customFields` 則限定在單一 `UltimateForm`。區域 registry 優先於全域 registry，因此可覆寫共用欄位或內建 type。
+
+```ts
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  template: `<input [formControl]="f.control" [attr.aria-label]="f.label" />`,
+})
+export class CurrencyField {
+  @Input({ required: true }) f!: UltimateFieldContext;
+  @Input() showLabel = true;
+  @Input() renderMode: UltimateFormRenderMode = 'styled';
+}
+
+bootstrapApplication(App, {
+  providers: [provideUltimateFormFields({ currency: CurrencyField })],
+});
+```
+
+自訂 component 會收到 `f: UltimateFieldContext`、`showLabel` 與 `renderMode`；請透過 `f.control` 讀寫值，不要另建控制項。registry 也會套用到 `FormArray` item，既有驗證、CVA、pending、disabled/readonly 與 focus 行為會照常同步。Demo 的 Headless 頁面使用 `rating` type 展示此流程。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

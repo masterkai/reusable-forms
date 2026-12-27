@@ -1,4 +1,5 @@
 import { ActivityEditor } from './activity-editor';
+import { RatingField } from './rating-field';
 import { MatButtonModule } from '@angular/material/button';
 import { Component, ViewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
@@ -343,7 +344,9 @@ export class App {
       options: ['Layout', 'Validation', 'Accessibility'],
     },
     { name: 'note', displayName: '備註', type: 'textarea', rows: 4, placeholder: '由宿主 CSS 控制外觀' },
+    { name: 'satisfaction', displayName: '整體評分', type: 'rating', hint: '這個欄位由 demo 透過 field registry 提供。' },
   ];
+  readonly customFieldRegistry = { rating: RatingField };
   readonly headlessDemoTokens = {
     primary: '#7c3aed',
     surface: '#ffffff',

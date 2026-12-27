@@ -93,6 +93,8 @@
           @for (msg of f.errors; track msg) {
             <small class="error">{{ msg }}</small>
           }
+        } @else if (resolveFieldComponent(f); as customField) {
+          <ng-container *ngComponentOutlet="customField; inputs: customFieldInputs(f)" />
         } @else if (f.type === 'radio' || f.type === 'checkbox') {
           <fieldset
             [attr.aria-label]="f.label"
@@ -141,6 +143,7 @@
       [initialItems]="arrayValue(array)"
       [disabled]="blocked"
       [renderMode]="renderMode()"
+      [customFields]="customFields()"
       (valueChange)="arrayChanged(array.name, $event)"
       (validityChange)="arrayValidityChanged(array.name, $event)"
       (pendingChange)="arrayPendingChanged(array.name, $event)"

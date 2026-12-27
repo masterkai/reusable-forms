@@ -1,3 +1,5 @@
+import { Type } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 export type FormValue = string | string[] | FormValues | FormValues[];
@@ -95,6 +97,25 @@ export interface UltimateFormDesignTokens {
   fieldPadding?: string;
   focusRing?: string;
 }
+
+/** Public context passed to a field registered through the field registry. */
+export interface UltimateFieldContext {
+  id: string;
+  name: string;
+  label: string;
+  type: string;
+  config: FieldConfig;
+  control: AbstractControl<FormValue>;
+  options: FieldOption[];
+  errors: string[];
+  visible: boolean;
+  required: boolean;
+  locked: boolean;
+  missing: string[];
+}
+
+export type UltimateFieldComponent = Type<unknown>;
+export type UltimateFieldRegistry = Readonly<Record<string, UltimateFieldComponent>>;
 
 export interface FormArrayConfig {
   name: string;
