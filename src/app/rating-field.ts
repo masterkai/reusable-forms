@@ -34,8 +34,8 @@ import { UltimateFieldContext, UltimateFieldValidationState, UltimateFormRenderM
       }
     </div>
     @if (validation?.pending) { <small class="rating-state">Checking…</small> }
-    @if (validation?.syncErrors.length) { <small class="rating-state">同步驗證失敗</small> }
-    @if (validation?.asyncErrors.length) { <small class="rating-state">非同步驗證失敗</small> }
+    @if (validation?.syncErrors?.length) { <small class="rating-state">同步驗證失敗</small> }
+    @if (validation?.asyncErrors?.length) { <small class="rating-state">非同步驗證失敗</small> }
     @if (readonly) { <small class="rating-state">Read only</small> }
     @if (f.errors.length) {
       @for (message of f.errors; track message) {
