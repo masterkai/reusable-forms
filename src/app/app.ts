@@ -14,6 +14,7 @@ import {
   FormSection,
   FormValues,
   UltimateFieldLifecycleEvent,
+  UltimateFormErrorSummarySource,
   MultiFieldValidator,
   ValidateOn,
   Validator,
@@ -333,6 +334,7 @@ export class App {
   genericSubmittedValue?: FormValues;
   workshopSubmittedValue?: FormValues;
   @ViewChild('arrayForm') arrayForm?: UltimateForm;
+  @ViewChild('headlessForm') headlessForm?: UltimateForm;
 
   activity = false;
   workshop = false;
@@ -367,6 +369,7 @@ export class App {
     },
   ];
   readonly customFieldRegistry = { rating: RatingField };
+  headlessSummaryGroups: UltimateFormErrorSummarySource[] = ['sync', 'async', 'server', 'array'];
   readonly headlessCvaDemoForm = new FormGroup({
     profile: new FormControl<FormValues>(
       { name: '', country: '', topics: [], note: '', satisfaction: '4' },
@@ -429,6 +432,14 @@ export class App {
     this.arrayDemo = false;
     this.asyncDemo = false;
     this.headlessDemo = true;
+  }
+
+  setHeadlessSummaryGroups(groups: UltimateFormErrorSummarySource[]) {
+    this.headlessSummaryGroups = [...groups];
+  }
+
+  setHeadlessServerError() {
+    this.headlessForm?.setServerErrors({ name: ['伺服器拒絕這個名稱。'] });
   }
 
   onFieldLifecycle(event: UltimateFieldLifecycleEvent) {

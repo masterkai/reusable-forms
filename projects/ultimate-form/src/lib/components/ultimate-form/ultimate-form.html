@@ -20,27 +20,59 @@
   [style.--uf-field-padding]="designTokens().fieldPadding ?? null"
   [style.--uf-focus-ring]="designTokens().focusRing ?? null"
 >
-  <div
-    class="summary error"
-    tabindex="-1"
-    role="alert"
-    aria-live="assertive"
-    aria-label="表單錯誤摘要"
-  >
-      @for (item of summaryItems; track item.id) {
-        <button
-          type="button"
-          class="summary-item"
-          [id]="summaryButtonId(item.id)"
-          [attr.data-error-source]="item.source"
-          [attr.aria-current]="activeSummaryId === item.id ? 'true' : null"
-          aria-keyshortcuts="Enter Space"
-          [attr.aria-label]="'前往 ' + item.label + '：' + item.message"
-          (click)="focusSummaryItem(item)"
-          (keydown)="summaryKeydown($event, item)"
-        >{{ item.label }} · {{ item.message }}</button>
+  @if (summaryItems.length) {
+    <section
+      class="summary error"
+      tabindex="-1"
+      role="alert"
+      aria-live="assertive"
+      aria-labelledby="uf-error-summary-title"
+    >
+      <div class="summary-header">
+        <strong id="uf-error-summary-title">表單錯誤摘要</strong>
+        @if (errorSummaryCollapsible()) {
+          <button
+            type="button"
+            class="summary-toggle"
+            [attr.aria-expanded]="summaryIsExpanded"
+            aria-controls="uf-error-summary-items"
+            (click)="toggleSummaryExpanded()"
+          >{{ summaryIsExpanded ? '收合摘要' : '展開摘要' }}</button>
+        }
+      </div>
+      <div class="summary-groups" role="group" aria-label="錯誤來源篩選">
+        @for (source of errorSummaryGroups(); track source) {
+          <button
+            type="button"
+            class="summary-group-filter"
+            [class.selected]="isSummaryGroupEnabled(source)"
+            [attr.aria-pressed]="isSummaryGroupEnabled(source)"
+            [attr.aria-label]="summaryGroupLabel(source) + ' ' + summaryGroupCount(source) + ' 筆'"
+            (click)="toggleSummaryGroup(source)"
+          >{{ summaryGroupLabel(source) }} ({{ summaryGroupCount(source) }})</button>
+        }
+      </div>
+      @if (summaryIsExpanded) {
+        <div id="uf-error-summary-items" class="summary-items">
+          @for (item of summaryItems; track item.id) {
+            @if (isSummaryItemVisible(item)) {
+              <button
+                type="button"
+                class="summary-item"
+                [id]="summaryButtonId(item.id)"
+                [attr.data-error-source]="item.source"
+                [attr.aria-current]="activeSummaryId === item.id ? 'true' : null"
+                aria-keyshortcuts="Enter Space"
+                [attr.aria-label]="'前往 ' + item.label + '：' + item.message"
+                (click)="focusSummaryItem(item)"
+                (keydown)="summaryKeydown($event, item)"
+              >{{ item.label }} · {{ item.message }}</button>
+            }
+          }
+        </div>
       }
-  </div>
+    </section>
+  }
   @if (layoutSections.length) {
     @for (section of layoutSections; track section.id) {
       <section

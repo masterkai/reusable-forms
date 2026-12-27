@@ -317,6 +317,17 @@ f.validation.errors;
 
 摘要按鈕支援 Enter 與 Space；啟動後會以 aria-current="true" 標示目前定位的錯誤。焦點進入欄位後按 Escape，會回到原本啟動它的摘要按鈕，讓鍵盤使用者可以在摘要與欄位間往返。這套行為同樣適用於 FormArray item。
 
+摘要也可依錯誤來源篩選並折疊：
+
+<app-ultimate-form
+  [errorSummaryGroups]="['sync', 'async', 'server']"
+  [errorSummaryCollapsible]="true"
+  [errorSummaryExpanded]="true"
+  ...
+/>
+
+可用來源為 sync、async、server 與 array。摘要中的篩選按鈕使用 aria-pressed，折疊按鈕使用 aria-expanded／aria-controls；篩選只影響顯示，不會改變外層 FormControl 的 valid、invalid 或 errors。
+
 自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
 
 ```ts

@@ -80,6 +80,43 @@ legend {
   cursor: pointer;
   font: inherit;
 }
+.summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.summary-toggle,
+.summary-group-filter {
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.summary-toggle:focus-visible,
+.summary-group-filter:focus-visible {
+  outline: var(--uf-focus-ring);
+  outline-offset: 2px;
+}
+.summary-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.summary-group-filter.selected {
+  color: var(--uf-primary);
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.summary-items {
+  display: grid;
+  gap: 2px;
+}
 .summary:empty {
   display: none;
 }

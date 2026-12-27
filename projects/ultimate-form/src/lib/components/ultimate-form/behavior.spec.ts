@@ -1448,6 +1448,58 @@ describe('UltimateForm', () => {
     itemSummary.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     expect(document.activeElement).toBe(root.querySelectorAll('.array-item input')[1]);
   });
+  it('filters and collapses error summary groups without changing validation state', async () => {
+    const available: AsyncValidator = {
+      errorMessage: 'Value is unavailable.',
+      checkFn: async (value) => {
+        await Promise.resolve();
+        return value !== 'taken';
+      },
+    };
+    setup(
+      [{ name: 'name', type: 'text', required: true, asyncValidators: [available] }],
+      { customFields: { text: RegistryTextField } },
+    );
+    form.validate();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('.summary-item[data-error-source="sync"]')).not.toBeNull();
+
+    form.setServerErrors({ name: ['Server rejected this value.'] });
+    fixture.detectChanges();
+    expect(form.validate()).toBeFalse();
+
+    set('errorSummaryGroups', ['sync']);
+    expect(root.querySelector('.summary-item[data-error-source="sync"]')).not.toBeNull();
+    expect(root.querySelector('.summary-item[data-error-source="server"]')).toBeNull();
+
+    set('errorSummaryGroups', ['sync', 'server']);
+    expect(root.querySelector('.summary-item[data-error-source="sync"]')).not.toBeNull();
+    expect(root.querySelector('.summary-item[data-error-source="server"]')).not.toBeNull();
+
+    const serverFilter = Array.from(root.querySelectorAll<HTMLButtonElement>('.summary-group-filter'))
+      .find((button) => button.getAttribute('aria-label')?.startsWith('Server 錯誤'))!;
+    expect(serverFilter.getAttribute('aria-pressed')).toBe('true');
+    serverFilter.click();
+    fixture.detectChanges();
+    expect(serverFilter.getAttribute('aria-pressed')).toBe('false');
+    expect((form as any).visibleSummaryItems.some((item: any) => item.source === 'server'))
+      .toBeFalse();
+
+    set('errorSummaryGroups', ['server']);
+    const toggle = root.querySelector<HTMLButtonElement>('.summary-toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect((form as any).summaryIsExpanded).toBeFalse();
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect((form as any).summaryIsExpanded).toBeTrue();
+    expect(form.validate()).toBeFalse();
+  });
   it('emits custom field lifecycle events and focuses its registered error target', async () => {
     fixture = TestBed.createComponent(UltimateForm);
     form = fixture.componentInstance;

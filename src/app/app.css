@@ -236,6 +236,13 @@ main {
   border-radius: 10px;
   font-size: 12px;
 }
+.summary-demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
 .value-preview {
   margin-top: 18px;
   color: #4d4262;

@@ -2,6 +2,7 @@ import {
   Component,
   forwardRef,
   input,
+  signal,
   output,
   OnChanges,
   OnDestroy,
@@ -137,6 +138,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   globalValidators = input<Validator[]>();
   globalAsyncValidators = input<AsyncValidator[]>();
   multiFieldValidators = input<MultiFieldValidator[]>();
+  errorSummaryGroups = input<UltimateFormErrorSummarySource[]>(['sync', 'async', 'server', 'array']);
+  errorSummaryCollapsible = input(true);
+  errorSummaryExpanded = input(true);
   valueChange = output<FormValues>();
   submit = output<FormValues>();
   protected rows: Field[] = [];
@@ -166,6 +170,13 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   protected summary: string[] = [];
   protected summaryItems: UltimateFormErrorSummaryItem[] = [];
   protected activeSummaryId?: string;
+  protected summaryCollapsed = false;
+  protected summaryGroupEnabled = signal<Record<UltimateFormErrorSummarySource, boolean>>({
+    sync: true,
+    async: true,
+    server: true,
+    array: true,
+  });
   private pendingSummaryItems: UltimateFormErrorSummaryItem[] = [];
   private summaryUpdateScheduled = false;
   private writing = false;
@@ -627,6 +638,38 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   protected summaryButtonId(itemId: string) {
     return 'uf-summary-' + itemId;
+  }
+  protected get visibleSummaryItems() {
+    const groups = new Set(this.errorSummaryGroups());
+    return this.summaryItems.filter(
+      (item) => groups.has(item.source) && this.summaryGroupEnabled()[item.source],
+    );
+  }
+  protected isSummaryItemVisible(item: UltimateFormErrorSummaryItem) {
+    return this.errorSummaryGroups().includes(item.source) && this.summaryGroupEnabled()[item.source];
+  }
+  protected summaryGroupLabel(source: UltimateFormErrorSummarySource) {
+    return source === 'sync' ? '同步錯誤' :
+      source === 'async' ? '非同步錯誤' :
+        source === 'server' ? 'Server 錯誤' : '陣列錯誤';
+  }
+  protected summaryGroupCount(source: UltimateFormErrorSummarySource) {
+    return this.summaryItems.filter((item) => item.source === source).length;
+  }
+  protected isSummaryGroupEnabled(source: UltimateFormErrorSummarySource) {
+    return this.summaryGroupEnabled()[source];
+  }
+  protected toggleSummaryGroup(source: UltimateFormErrorSummarySource) {
+    this.summaryGroupEnabled.update((groups) => ({
+      ...groups,
+      [source]: !groups[source],
+    }));
+  }
+  protected get summaryIsExpanded() {
+    return this.errorSummaryExpanded() && !this.summaryCollapsed;
+  }
+  protected toggleSummaryExpanded() {
+    if (this.errorSummaryCollapsible()) this.summaryCollapsed = !this.summaryCollapsed;
   }
   protected restoreSummaryFocus(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;

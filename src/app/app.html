@@ -91,13 +91,23 @@
       <p>表單狀態、驗證與 accessibility 由 UltimateForm 管理；摘要支援 Enter／Space 跳轉，欄位可用 Escape 回到摘要。</p>
     </div>
     <div class="array-demo-card headless-demo-card">
+      <div class="summary-demo-controls" role="group" aria-label="錯誤摘要分組示範">
+        <span>摘要篩選：</span>
+        <button mat-button type="button" (click)="setHeadlessSummaryGroups(['sync'])">同步</button>
+        <button mat-button type="button" (click)="setHeadlessSummaryGroups(['async'])">非同步</button>
+        <button mat-button type="button" (click)="setHeadlessSummaryGroups(['server'])">Server</button>
+        <button mat-button type="button" (click)="setHeadlessSummaryGroups(['sync', 'async', 'server', 'array'])">全部</button>
+        <button mat-stroked-button type="button" (click)="setHeadlessServerError()">加入 Server 錯誤</button>
+      </div>
       <div [formGroup]="headlessCvaDemoForm">
         <app-ultimate-form
+          #headlessForm
           formControlName="profile"
           [fields]="headlessDemoFields"
           [renderMode]="'headless'"
           [designTokens]="headlessDemoTokens"
           [customFields]="customFieldRegistry"
+          [errorSummaryGroups]="headlessSummaryGroups"
           [isButtonVisible]="true"
           [isDisplayNameVisible]="true"
           [submitLabel]="'儲存設定'"

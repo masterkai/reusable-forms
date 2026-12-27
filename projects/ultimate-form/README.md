@@ -224,6 +224,19 @@ Headless Demo 的評分欄位下方可展開查看外層 `FormControl` 錯誤，
 
 摘要 button 會處理 Enter／Space，並在定位後設定 aria-current="true"。欄位取得焦點後按 Escape，可將焦點回復到原摘要項目；這個回復路徑包含 FormArray item。Headless Demo 的錯誤摘要可直接用鍵盤操作測試完整流程。
 
+#### 摘要群組篩選與折疊
+
+UltimateForm 提供三個輸入控制摘要呈現：
+
+<app-ultimate-form
+  [errorSummaryGroups]="['sync', 'async', 'server']"
+  [errorSummaryCollapsible]="true"
+  [errorSummaryExpanded]="true"
+  ...
+/>
+
+errorSummaryGroups 可使用 sync、async、server、array；它只控制摘要可見來源，不會清除錯誤或改變 Angular control 狀態。摘要內建來源切換按鈕，會以 aria-pressed 表示目前選取；折疊按鈕會以 aria-expanded 與 aria-controls 表示狀態。errorSummaryExpanded 是初始展開設定，errorSummaryCollapsible=false 時隱藏折疊控制但仍顯示摘要項目。Headless Demo 示範四種來源切換與加入 server error。
+
 ```html
 <app-ultimate-form
   [fields]="fields"
