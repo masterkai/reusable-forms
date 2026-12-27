@@ -46,6 +46,7 @@ export class Field {
 	control = new FormControl<FormValue>('', { nonNullable: true });
 	subscription = new Subscription();
 	errors: string[] = [];
+	asyncErrors: string[] = [];
 	visible = true;
 	locked = false;
 	required = false;

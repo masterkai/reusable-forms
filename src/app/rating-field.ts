@@ -35,6 +35,11 @@ import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
     </div>
     @if (loading) { <small class="rating-state">Checking…</small> }
     @if (readonly) { <small class="rating-state">Read only</small> }
+    @if (f.errors.length) {
+      @for (message of f.errors; track message) {
+        <small class="rating-state rating-error">{{ message }}</small>
+      }
+    }
   `,
 })
 export class RatingField implements ControlValueAccessor {
@@ -43,6 +48,9 @@ export class RatingField implements ControlValueAccessor {
   @Input() showLabel = true;
   @Input() renderMode: UltimateFormRenderMode = 'styled';
   @Input() loading = false;
+  @Input() pending = false;
+  @Input() errors: string[] = [];
+  @Input() asyncErrors: string[] = [];
   @Input() disabled = false;
   @Input() readonly = false;
   @Input() fieldId = '';

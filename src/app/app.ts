@@ -59,6 +59,13 @@ export class App {
       return String(value).trim().toLowerCase() !== 'admin';
     },
   };
+  readonly ratingAsyncValidator: AsyncValidator = {
+    errorMessage: '評分 2 需要再確認，請選擇其他評分。',
+    checkFn: async (value) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return String(value) !== '2';
+    },
+  };
   readonly attendeeEmailAvailabilityValidator: AsyncValidator = {
     errorMessage: '這個 email 已經註冊過了。',
     checkFn: async (value) => {
@@ -345,7 +352,13 @@ export class App {
       options: ['Layout', 'Validation', 'Accessibility'],
     },
     { name: 'note', displayName: '備註', type: 'textarea', rows: 4, placeholder: '由宿主 CSS 控制外觀' },
-    { name: 'satisfaction', displayName: '整體評分', type: 'rating', hint: '這個欄位由 demo 透過 field registry 提供。' },
+    {
+      name: 'satisfaction',
+      displayName: '整體評分',
+      type: 'rating',
+      hint: '這個欄位由 demo 透過 field registry 提供；選 2 可測試 async error。',
+      asyncValidators: [this.ratingAsyncValidator],
+    },
   ];
   readonly customFieldRegistry = { rating: RatingField };
   readonly headlessCvaDemoForm = new FormGroup({

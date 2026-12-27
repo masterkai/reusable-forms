@@ -129,6 +129,7 @@ export interface UltimateFieldContext {
   control: AbstractControl<FormValue>;
   options: FieldOption[];
   errors: string[];
+  asyncErrors: string[];
   visible: boolean;
   required: boolean;
   locked: boolean;

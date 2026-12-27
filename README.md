@@ -232,6 +232,23 @@ export class CounterField implements ControlValueAccessor {
 
 元件互動時呼叫註冊的 `onChange`，失焦時呼叫 `onTouched`；值、dirty、touched、disabled 與外層 `formControlName` 會雙向同步。Demo 的 Headless 頁面以外層 `FormGroup` 包住 `UltimateForm`，可直接觀察 `status`、`valid`、`dirty` 與 `touched`。
 
+#### 自訂欄位 async validator
+
+非同步規則仍放在 `FieldConfig.asyncValidators`，不需要由 custom CVA 自行管理 subscription。元件會收到 `loading` / `pending` 與 `f.pending`，錯誤則同步在 `asyncErrors` / `f.asyncErrors` 及 `f.errors`；值快速變更時，UltimateForm 會取消舊驗證並忽略過期結果：
+
+```ts
+const fields: FieldConfig[] = [{
+  name: 'username',
+  type: 'username-picker',
+  asyncValidators: [availabilityValidator],
+}];
+
+@Input() loading = false;
+@Input() asyncErrors: string[] = [];
+```
+
+custom component 應在 `loading` 或 `pending` 時呈現等待狀態，並用 `asyncErrors` / `f.errors` 顯示錯誤；不要在元件內重複呼叫 async validator。Demo 的 Headless 評分欄位選擇 2 會觸發延遲錯誤，重新選擇其他值則會驗證並清除舊錯誤。
+
 自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
 
 ```ts

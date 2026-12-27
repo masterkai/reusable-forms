@@ -155,6 +155,18 @@ export class CounterField implements ControlValueAccessor {
 
 使用者互動呼叫註冊的 `onChange` / `onTouched` 後，值與 dirty/touched 會同步到 `UltimateForm` 及外層 `formControlName`。外層回填會呼叫 `writeValue`，外層 disable 會呼叫 `setDisabledState`；valid、invalid、pending 與 errors 則沿用 UltimateForm 的 NG_VALIDATORS / NG_ASYNC_VALIDATORS 整合。Demo 的 Headless 頁面展示外層 `FormGroup` 狀態。
 
+#### Async validator、pending 與取消競態
+
+自訂欄位的非同步規則設定在 `FieldConfig.asyncValidators`。`FieldOutlet` 會傳入：
+
+```ts
+@Input() loading = false;
+@Input() pending = false;
+@Input() asyncErrors: string[] = [];
+```
+
+相同資料也可從 `f.pending` 與 `f.asyncErrors` 取得，完整顯示錯誤則使用 `f.errors`。UltimateForm 會在值變更時取消前一個 subscription，以 snapshot 判斷結果是否仍屬於目前值；因此過期的 async response 不會覆蓋最新的 pending、valid 或 errors 狀態。這套流程同樣適用於 FormArray item 與外層 `FormControlName`。
+
 ```html
 <app-ultimate-form
   [fields]="fields"
