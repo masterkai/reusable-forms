@@ -220,6 +220,8 @@ UltimateForm 會自動將可見欄位錯誤放入頂端的 `role="alert"` 摘要
 
 Headless Demo 的評分欄位下方可展開查看外層 `FormControl` 錯誤，選擇 1、2 時分別觀察同步／非同步摘要與 ARIA 關聯。
 
+摘要項目是可鍵盤操作的 button。一般欄位項目會聚焦對應的 custom field；FormArray 項目會使用 arrayName、itemIndex 與 fieldName 定位到正確 item。每列也會帶有 data-error-source，方便以 sync、async、server 或 array 做樣式與自動化測試。元件不需要自行實作摘要 click handler。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

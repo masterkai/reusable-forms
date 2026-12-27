@@ -1386,10 +1386,16 @@ describe('UltimateForm', () => {
 
     form.validate();
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(custom.validation.errorGroups.sync).toContain('此欄位為必填');
     expect(custom.validation.errorGroups.async).toEqual([]);
     expect(input.getAttribute('aria-describedby')).toContain('-sync-errors');
     expect(root.querySelector('.summary')?.textContent).toContain('name · 此欄位為必填');
+    const syncSummary = root.querySelector<HTMLButtonElement>('.summary-item[data-error-source="sync"]')!;
+    expect(syncSummary.getAttribute('aria-label')).toContain('前往 name');
+    syncSummary.click();
+    expect(document.activeElement).toBe(input);
 
     type('taken');
     await fixture.whenStable();
@@ -1400,6 +1406,31 @@ describe('UltimateForm', () => {
     expect(input.getAttribute('aria-describedby')).toContain('-async-errors');
     expect(root.querySelector('.summary')?.textContent).toContain('name · Value is unavailable.');
     expect(root.querySelector('[id$="-async-errors"]')?.textContent).toContain('Value is unavailable.');
+    root.querySelector<HTMLButtonElement>('.summary-item[data-error-source="async"]')!.click();
+    expect(document.activeElement).toBe(input);
+  });
+  it('focuses the FormArray item and field selected from the error summary', async () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 2,
+          initialItems: [{ name: '' }, { name: '' }],
+          itemFields: [{ name: 'name', required: true }],
+        },
+      ],
+    });
+    form.validate();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const itemSummary = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('.summary-item[data-error-source="array"]'),
+    ).find((button) => button.textContent?.includes('attendees 2'))!;
+    expect(itemSummary).toBeTruthy();
+    itemSummary.click();
+    expect(document.activeElement).toBe(root.querySelectorAll('.array-item input')[1]);
+    expect(itemSummary.getAttribute('aria-label')).toContain('attendees 2');
   });
   it('emits custom field lifecycle events and focuses its registered error target', async () => {
     fixture = TestBed.createComponent(UltimateForm);

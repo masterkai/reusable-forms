@@ -313,6 +313,8 @@ f.validation.errorGroups.async;
 f.validation.errors;
 ```
 
+錯誤摘要每一列都是可操作的按鈕。點擊一般欄位項目會呼叫該欄位的 focus handler；點擊 FormArray 項目則會定位到指定的 item index 與 field name，並將 item 捲動到可視範圍。摘要項目的 data-error-source 會是 sync、async、server 或 array，可用於自訂樣式與測試。Headless Demo 可直接點擊同步／非同步錯誤摘要驗證這個流程。
+
 自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
 
 ```ts

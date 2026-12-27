@@ -53,6 +53,8 @@ import {
   UltimateFormRenderMode,
   UltimateFieldRegistry,
   UltimateFieldLifecycleEvent,
+  UltimateFormErrorSummaryItem,
+  UltimateFormErrorSummarySource,
 } from '../../models/types';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormArrayField } from '../form-array-field/form-array-field';
@@ -162,6 +164,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private lastValid?: boolean;
   private server: FieldErrors = {};
   protected summary: string[] = [];
+  protected summaryItems: UltimateFormErrorSummaryItem[] = [];
+  private pendingSummaryItems: UltimateFormErrorSummaryItem[] = [];
+  private summaryUpdateScheduled = false;
   private writing = false;
   private cross: MultiFieldValidator[] = [];
   private cvaDisabled = false;
@@ -584,6 +589,25 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     target?.focus();
     return !!target;
   }
+  protected focusSummaryItem(item: UltimateFormErrorSummaryItem) {
+    if (item.fieldName && !item.arrayName) {
+      const field = this.rows.find((candidate) => candidate.name === item.fieldName);
+      return field ? this.focus(field) : false;
+    }
+    if (item.arrayName) {
+      const array = this.arrayField(item.arrayName);
+      if (!array) return false;
+      const focused = array.focusItemField(item.itemIndex ?? 0, item.fieldName);
+      if (focused) {
+        const target = this.host.querySelector<HTMLElement>(
+          '#' + array.config().name + '-item-' + (item.itemIndex ?? 0),
+        );
+        target?.scrollIntoView?.({ block: 'nearest' });
+      }
+      return focused;
+    }
+    return false;
+  }
   focusFirstInvalid() {
     for (const f of this.rows) if (f.editable && f.errors.length && this.focus(f)) return;
     for (const array of this.arrayFieldRefs?.toArray() ?? []) if (array.focusFirstInvalid()) return;
@@ -619,6 +643,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     const active = this.host.ownerDocument.activeElement;
     const local = new Map<Field, string[]>();
     this.summary = [];
+    this.pendingSummaryItems = [];
     for (const f of this.rows) {
       const c = f.config;
       const visible = c.visibleWhen?.(values) ?? true;
@@ -672,8 +697,17 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       }
     }
     for (const [name, messages] of Object.entries(this.server)) {
-      if (!byName.get(name)?.editable)
-        this.summary.push(...messages.map((m) => (name ? name + ' · ' + m : m)));
+      if (!byName.get(name)?.editable) {
+        messages.forEach((message, index) => {
+          this.addSummaryItem({
+            id: 'summary-server-' + name + '-' + index,
+            label: name || '表單',
+            message,
+            source: 'server',
+            fieldName: name || undefined,
+          });
+        });
+      }
     }
     this.valid =
       !this.summary.length &&
@@ -702,10 +736,47 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     }
     for (const f of this.rows) {
       if (f.visible && f.errors.length) {
-        this.summary.push(...f.errors.map((message) => f.label + ' · ' + message));
+        f.errors.forEach((message, index) => {
+          const source: UltimateFormErrorSummarySource =
+            f.errorGroups.async.includes(message) ? 'async' :
+              f.errorGroups.server.includes(message) ? 'server' : 'sync';
+          this.addSummaryItem({
+            id: 'summary-field-' + f.name + '-' + source + '-' + index,
+            label: f.label,
+            message,
+            source,
+            fieldName: f.name,
+          });
+        });
       }
     }
+    for (const [arrayName, items] of Object.entries(this.arrayErrors)) {
+      items.forEach((itemError, index) => {
+        Object.entries(itemError.fields).forEach(([fieldName, messages]) => {
+          messages.forEach((message, messageIndex) => this.addSummaryItem({
+            id: 'summary-array-' + arrayName + '-' + index + '-' + fieldName + '-' + messageIndex,
+            label: arrayName + ' ' + (itemError.index + 1) + ' · ' + fieldName,
+            message,
+            source: 'array',
+            arrayName,
+            fieldName,
+            itemIndex: itemError.index < 0 ? 0 : itemError.index,
+          }));
+        });
+        if (itemError.index >= 0) {
+          itemError.messages?.forEach((message, messageIndex) => this.addSummaryItem({
+            id: 'summary-array-' + arrayName + '-' + index + '-array-' + messageIndex,
+            label: arrayName + ' ' + (itemError.index + 1),
+            message,
+            source: 'array',
+            arrayName,
+            itemIndex: itemError.index,
+          }));
+        }
+      });
+    }
     this.summary = [...new Set(this.summary)];
+    this.scheduleSummaryItems(this.pendingSummaryItems);
     const pending = this.isPending();
     if (this.valid !== this.lastValid) {
       this.lastValid = this.valid;
@@ -742,6 +813,23 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
           this.host.querySelector<HTMLElement>('form')?.focus();
       });
     }
+  }
+  private addSummaryItem(item: UltimateFormErrorSummaryItem) {
+    this.pendingSummaryItems.push(item);
+    this.summary.push(item.label + ' · ' + item.message);
+  }
+  private scheduleSummaryItems(items: UltimateFormErrorSummaryItem[]) {
+    this.pendingSummaryItems = [...items];
+    if (!Object.keys(this.arrayErrors).length) {
+      this.summaryItems = [...this.pendingSummaryItems];
+      return;
+    }
+    if (this.summaryUpdateScheduled) return;
+    this.summaryUpdateScheduled = true;
+    queueMicrotask(() => {
+      this.summaryItems = [...this.pendingSummaryItems];
+      this.summaryUpdateScheduled = false;
+    });
   }
 
   pendingChange = output<boolean>();

@@ -14,6 +14,16 @@ export interface FormArrayItemErrors {
   messages?: string[];
 }
 export type FormArrayErrors = Record<string, FormArrayItemErrors[]>;
+export type UltimateFormErrorSummarySource = 'sync' | 'async' | 'server' | 'array';
+export interface UltimateFormErrorSummaryItem {
+  id: string;
+  label: string;
+  message: string;
+  source: UltimateFormErrorSummarySource;
+  fieldName?: string;
+  arrayName?: string;
+  itemIndex?: number;
+}
 export interface FieldOption {
   label: string;
   value: string;

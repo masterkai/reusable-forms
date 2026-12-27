@@ -1,6 +1,6 @@
 <section class="form-array" [attr.aria-label]="config().displayName ?? config().name">
   @for (item of items; track item.id; let index = $index) {
-    <div class="array-item">
+    <div class="array-item" [id]="config().name + '-item-' + index">
       <div class="array-item-header">
         <strong>{{ itemLabel(index) }}</strong>
         <div class="array-item-actions">

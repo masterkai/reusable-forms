@@ -68,6 +68,25 @@ legend {
 .error {
   color: var(--uf-error);
 }
+.summary-item {
+  display: block;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.summary:empty {
+  display: none;
+}
+.summary-item:focus-visible {
+  outline: var(--uf-focus-ring);
+  outline-offset: 2px;
+}
 .field-shell:focus-within {
   outline: 2px solid var(--mat-sys-primary, #075abd);
   outline-offset: 3px;

@@ -20,13 +20,23 @@
   [style.--uf-field-padding]="designTokens().fieldPadding ?? null"
   [style.--uf-focus-ring]="designTokens().focusRing ?? null"
 >
-  @if (summary.length) {
-    <div class="summary error" tabindex="-1" role="alert" aria-live="assertive" aria-label="表單錯誤摘要">
-      @for (msg of summary; track $index) {
-        <div>{{ msg }}</div>
+  <div
+    class="summary error"
+    tabindex="-1"
+    role="alert"
+    aria-live="assertive"
+    aria-label="表單錯誤摘要"
+  >
+      @for (item of summaryItems; track item.id) {
+        <button
+          type="button"
+          class="summary-item"
+          [attr.data-error-source]="item.source"
+          [attr.aria-label]="'前往 ' + item.label + '：' + item.message"
+          (click)="focusSummaryItem(item)"
+        >{{ item.label }} · {{ item.message }}</button>
       }
-    </div>
-  }
+  </div>
   @if (layoutSections.length) {
     @for (section of layoutSections; track section.id) {
       <section
