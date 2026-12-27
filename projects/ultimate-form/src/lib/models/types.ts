@@ -112,10 +112,20 @@ export interface UltimateFieldContext {
   required: boolean;
   locked: boolean;
   missing: string[];
+  /** Focus the field's primary focus target and return whether focus succeeded. */
+  focus: () => boolean;
 }
 
 export type UltimateFieldComponent = Type<unknown>;
 export type UltimateFieldRegistry = Readonly<Record<string, UltimateFieldComponent>>;
+export type UltimateFieldLifecyclePhase = 'mount' | 'valueChange' | 'focus' | 'blur' | 'destroy';
+export interface UltimateFieldLifecycleEvent {
+  phase: UltimateFieldLifecyclePhase;
+  field: UltimateFieldContext;
+  value?: FormValue;
+  arrayName?: string;
+  itemIndex?: number;
+}
 
 export interface FormArrayConfig {
   name: string;

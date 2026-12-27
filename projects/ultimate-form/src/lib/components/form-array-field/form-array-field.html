@@ -41,9 +41,14 @@
       <div class="array-grid">
         @for (f of item.fields; track f.id) {
           @if (f.visible) {
-            <div class="array-field" [id]="f.id">
+            <div class="array-field" [id]="f.id" (focusin)="fieldFocusIn(f)" (focusout)="fieldBlur(f)">
               @if (resolveFieldComponent(f); as customField) {
-                <ng-container *ngComponentOutlet="customField; inputs: customFieldInputs(f)" />
+                <uf-field-outlet
+                  [component]="customField"
+                  [field]="f"
+                  [renderMode]="renderMode()"
+                  (lifecycle)="customFieldLifecycle($event, index)"
+                />
               } @else {
               @switch (f.type) {
                 @case ('select') {

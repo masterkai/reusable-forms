@@ -1111,6 +1111,35 @@ describe('UltimateForm', () => {
     hostFixture.detectChanges();
     expect((hostFixture.nativeElement as HTMLElement).querySelector('[data-test-registry-field]')).not.toBeNull();
   });
+  it('emits custom field lifecycle events and focuses its registered error target', () => {
+    fixture = TestBed.createComponent(UltimateForm);
+    form = fixture.componentInstance;
+    root = fixture.nativeElement;
+    for (const [key, value] of Object.entries({
+      fields: [{ name: 'name', type: 'text', required: true }],
+      customFields: { text: RegistryTextField },
+      isButtonVisible: true,
+      isDisplayNameVisible: true,
+      validateOn: ValidateOn.Change,
+    })) fixture.componentRef.setInput(key, value);
+    const lifecycle = spyOn(form.fieldLifecycleChange, 'emit').and.callThrough();
+    fixture.detectChanges();
+    expect(lifecycle.calls.allArgs().some(([event]) => event.phase === 'mount')).toBeTrue();
+
+    const input = root.querySelector<HTMLInputElement>('[data-test-registry-field] input')!;
+    input.focus();
+    input.blur();
+    fixture.detectChanges();
+    expect(lifecycle.calls.allArgs().some(([event]) => event.phase === 'focus')).toBeTrue();
+    expect(lifecycle.calls.allArgs().some(([event]) => event.phase === 'blur')).toBeTrue();
+
+    expect(form.validate()).toBeFalse();
+    form.focusFirstInvalid();
+    expect(document.activeElement).toBe(input);
+
+    set('fields', []);
+    expect(lifecycle.calls.allArgs().some(([event]) => event.phase === 'destroy')).toBeTrue();
+  });
   for (const width of [390, 768, 1440]) {
     it('T11 long hints and errors wrap at ' + width + 'px', () => {
       const long = '欄位有誤，請確認輸入內容。'.repeat(30);

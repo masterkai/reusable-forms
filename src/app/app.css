@@ -274,6 +274,15 @@ main {
   background: var(--uf-primary, #7c3aed);
   color: #fff;
 }
+.lifecycle-demo {
+  margin-top: 18px;
+  color: var(--uf-text, #1f2937);
+  font-size: 13px;
+}
+.lifecycle-demo ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
 @media (max-width: 500px) {
   .site-header {
     padding: 14px 16px;

@@ -13,6 +13,7 @@ import {
   FormArrayItemLifecycleEvent,
   FormSection,
   FormValues,
+  UltimateFieldLifecycleEvent,
   MultiFieldValidator,
   ValidateOn,
   Validator,
@@ -347,6 +348,7 @@ export class App {
     { name: 'satisfaction', displayName: '整體評分', type: 'rating', hint: '這個欄位由 demo 透過 field registry 提供。' },
   ];
   readonly customFieldRegistry = { rating: RatingField };
+  fieldLifecycleLog: string[] = [];
   readonly headlessDemoTokens = {
     primary: '#7c3aed',
     surface: '#ffffff',
@@ -402,6 +404,13 @@ export class App {
     this.arrayDemo = false;
     this.asyncDemo = false;
     this.headlessDemo = true;
+  }
+
+  onFieldLifecycle(event: UltimateFieldLifecycleEvent) {
+    const location = event.arrayName
+      ? `${event.arrayName}[${event.itemIndex}]${event.field.name}`
+      : event.field.name;
+    this.fieldLifecycleLog = [`${event.phase}: ${location}`, ...this.fieldLifecycleLog].slice(0, 8);
   }
 
   showActivity() {

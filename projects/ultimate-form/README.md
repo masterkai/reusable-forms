@@ -97,6 +97,18 @@ bootstrapApplication(App, {
 
 自訂 component 會收到 `f: UltimateFieldContext`、`showLabel` 與 `renderMode`；請透過 `f.control` 讀寫值，不要另建控制項。registry 也會套用到 `FormArray` item，既有驗證、CVA、pending、disabled/readonly 與 focus 行為會照常同步。Demo 的 Headless 頁面使用 `rating` type 展示此流程。
 
+#### 欄位元件 lifecycle 與錯誤 focus
+
+`UltimateForm.fieldLifecycleChange` 會回報 `mount`、`valueChange`、`focus`、`blur` 與 `destroy`。FormArray item 會在事件中附加 `arrayName`、`itemIndex`：
+
+```ts
+onFieldLifecycle(event: UltimateFieldLifecycleEvent) {
+  console.log(event.phase, event.field.name, event.arrayName, event.itemIndex);
+}
+```
+
+`UltimateFieldContext.focus()` 會聚焦自訂欄位的主要 focus target；`focusFirstInvalid()` 也會支援自訂元件。一般自訂元件只要輸出可 focus 的 `input`、`textarea` 或 `button`；若有多個互動元素，請在錯誤時應聚焦的元素加上 `data-uf-focus-target`。因此自訂欄位可沿用 UltimateForm 的 touched、error summary、FormArray error focus 與 accessibility 流程。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

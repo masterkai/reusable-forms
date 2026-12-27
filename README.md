@@ -196,6 +196,20 @@ bootstrapApplication(App, {
 
 `f.control` 是 UltimateForm 管理的原生控制項；自訂元件不應另建一份表單狀態。registry 同樣套用於 `FormArray` item，因此 validators、CVA、pending、disabled/readonly 與 focus 行為仍會同步。Demo 的 Headless 頁面包含一個以 registry 注入的評分欄位。
 
+#### 欄位 lifecycle 與錯誤 focus
+
+`fieldLifecycleChange` 會回報欄位元件的 `mount`、`valueChange`、`focus`、`blur` 與 `destroy`：
+
+```html
+<app-ultimate-form
+  [customFields]="customFields"
+  (fieldLifecycleChange)="onFieldLifecycle($event)"
+  ...
+/>
+```
+
+事件型別為 `UltimateFieldLifecycleEvent`。FormArray item 事件會額外帶上 `arrayName` 與 `itemIndex`。自訂欄位可使用 `f.focus()` 聚焦主要控制項；`focusFirstInvalid()` 也會尋找 `input`、`textarea`、`button`、`mat-select`、`[data-uf-focus-target]` 或 tabindex target。若元件有多個互動元素，請在預設錯誤輸入上加上 `data-uf-focus-target`，讓錯誤 focus 結果穩定。
+
 `designTokens` 會轉成 `--uf-*` CSS custom properties，styled 與 headless mode 都能讀取：
 
 ```ts

@@ -44,6 +44,7 @@ export class Field {
 	required = false;
 	missing: string[] = [];
 	badTime = false;
+	focusHandler: () => boolean = () => false;
 	matcher = { isErrorState: () => this.errors.length > 0 };
 
 	constructor(
@@ -90,6 +91,10 @@ export class Field {
 		const v = this.control.value;
 		if (Array.isArray(v)) return v.filter((item): item is string => typeof item === 'string');
 		return typeof v === 'string' ? [ v ] : [];
+	}
+
+	focus() {
+		return this.focusHandler();
 	}
 }
 

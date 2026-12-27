@@ -15,8 +15,10 @@ import {
   InputValues,
   UltimateFormRenderMode,
   UltimateFieldRegistry,
+  UltimateFieldLifecycleEvent,
 } from '../../models/types';
 import { ULTIMATE_FORM_FIELD_REGISTRY } from '../../field-registry';
+import { FieldOutlet } from '../field-outlet/field-outlet';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
 import { CheckboxField } from '../checkbox-field/checkbox-field';
@@ -38,7 +40,7 @@ let nextArrayItemId = 0;
   selector: 'uf-form-array-field',
   imports: [
     ReactiveFormsModule,
-    NgComponentOutlet,
+    FieldOutlet,
     MatButtonModule,
     TextField,
     SelectField,
@@ -62,6 +64,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   pendingChange = output<boolean>();
   errorsChange = output<FormArrayItemErrors[]>();
   lifecycleChange = output<FormArrayItemLifecycleEvent>();
+  fieldLifecycleChange = output<UltimateFieldLifecycleEvent>();
 
   readonly formArray = new FormArray<FormGroup>([]);
   protected items: ArrayItem[] = [];
@@ -87,8 +90,20 @@ export class FormArrayField implements OnChanges, OnDestroy {
       null;
   }
 
-  protected customFieldInputs(field: Field) {
-    return { f: field, showLabel: true, renderMode: this.renderMode() };
+  protected fieldFocusIn(field: Field) {
+    this.fieldLifecycleChange.emit({ phase: 'focus', field, value: field.control.value });
+  }
+
+  protected fieldBlur(field: Field) {
+    this.fieldLifecycleChange.emit({ phase: 'blur', field, value: field.control.value });
+  }
+
+  protected customFieldLifecycle(event: UltimateFieldLifecycleEvent, itemIndex: number) {
+    this.fieldLifecycleChange.emit({
+      ...event,
+      arrayName: this.config().name,
+      itemIndex,
+    });
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -240,12 +255,20 @@ export class FormArrayField implements OnChanges, OnDestroy {
         typeof option === 'string' ? { label: option, value: option } : option,
       );
       const field = new Field({ ...raw, type }, options);
+      field.focusHandler = () => this.focusField(field);
       field.control.setValue(normalize(field, values[field.name]), { emitEvent: false });
       group.addControl(field.name, field.control);
       item.fields.push(field);
       item.subscriptions.push(
         field.control.valueChanges.subscribe(() => {
           if (!this.writing) {
+            this.fieldLifecycleChange.emit({
+              phase: 'valueChange',
+              field,
+              value: field.control.value,
+              arrayName: this.config().name,
+              itemIndex: this.items.indexOf(item),
+            });
             this.refresh();
             this.emitValue();
           }
@@ -444,7 +467,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
     field.control.markAsTouched({ emitEvent: false });
     const root = this.host.querySelector('#' + field.id);
     const target = root?.querySelector<HTMLElement>(
-      'input:enabled,textarea:enabled,mat-select,[tabindex="0"]',
+      'input:enabled,textarea:enabled,button:enabled,mat-select,[data-uf-focus-target],[tabindex="0"]',
     );
     target?.focus();
     return !!target;

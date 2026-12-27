@@ -81,6 +81,7 @@
         [style.--field-order-mobile]="fieldOrder(f, 'mobile')"
         [style.--field-order-tablet]="fieldOrder(f, 'tablet')"
         [style.--field-order-desktop]="fieldOrder(f, 'desktop')"
+        (focusin)="fieldFocusIn(f)"
         (focusout)="blur(f)"
       >
         @if (f.locked && f.choice && !f.control.disabled) {
@@ -94,7 +95,13 @@
             <small class="error">{{ msg }}</small>
           }
         } @else if (resolveFieldComponent(f); as customField) {
-          <ng-container *ngComponentOutlet="customField; inputs: customFieldInputs(f)" />
+          <uf-field-outlet
+            [component]="customField"
+            [field]="f"
+            [showLabel]="isDisplayNameVisible()"
+            [renderMode]="renderMode()"
+            (lifecycle)="customFieldLifecycle($event)"
+          />
         } @else if (f.type === 'radio' || f.type === 'checkbox') {
           <fieldset
             [attr.aria-label]="f.label"
@@ -149,6 +156,7 @@
       (pendingChange)="arrayPendingChanged(array.name, $event)"
       (errorsChange)="arrayErrorsChanged(array.name, $event)"
       (lifecycleChange)="arrayLifecycleChanged(array.name, $event)"
+      (fieldLifecycleChange)="arrayFieldLifecycleChanged($event)"
     />
   }
   @if (isButtonVisible()) {

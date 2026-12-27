@@ -101,8 +101,17 @@
         [submitLabel]="'儲存設定'"
         [validateOn]="validateOn.Change"
         (submit)="saveGeneric($event)"
+        (fieldLifecycleChange)="onFieldLifecycle($event)"
       />
       <p class="headless-demo-note">此模式輸出原生控制項，可直接套用 Tailwind、Bootstrap 或產品自訂 CSS。</p>
+      <details class="lifecycle-demo">
+        <summary>Field registry lifecycle events</summary>
+        <ul>
+          @for (event of fieldLifecycleLog; track $index) {
+            <li>{{ event }}</li>
+          }
+        </ul>
+      </details>
     </div>
   } @else if (workshop) {
     <div class="workshop-hero">

@@ -52,10 +52,12 @@ import {
   UltimateFormDesignTokens,
   UltimateFormRenderMode,
   UltimateFieldRegistry,
+  UltimateFieldLifecycleEvent,
 } from '../../models/types';
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormArrayField } from '../form-array-field/form-array-field';
 import { ULTIMATE_FORM_FIELD_REGISTRY } from '../../field-registry';
+import { FieldOutlet } from '../field-outlet/field-outlet';
 
 class UltimateFormSyncValidator implements AngularFormValidator {
   private readonly form = inject(forwardRef(() => UltimateForm));
@@ -84,8 +86,8 @@ class UltimateFormAsyncValidator implements AngularAsyncValidator {
 @Component({
   selector: 'app-ultimate-form',
   imports: [
-    NgComponentOutlet,
     NgTemplateOutlet,
+    FieldOutlet,
     FormArrayField,
     MatButtonModule,
     TextField,
@@ -151,6 +153,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   validityChange = output<boolean>();
   dirtyChange = output<boolean>();
   arrayLifecycleChange = output<{ name: string; event: FormArrayItemLifecycleEvent }>();
+  fieldLifecycleChange = output<UltimateFieldLifecycleEvent>();
   @ViewChildren(FormArrayField) private arrayFieldRefs?: QueryList<FormArrayField>;
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private baseline: InputValues = {};
@@ -181,10 +184,6 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     return this.customFields()[field.type] ??
       [...this.globalFieldRegistries].reverse().find((registry) => registry[field.type])?.[field.type] ??
       null;
-  }
-
-  protected customFieldInputs(field: Field) {
-    return { f: field, showLabel: this.isDisplayNameVisible(), renderMode: this.renderMode() };
   }
 
   private hasRegisteredField(type: string) {
@@ -259,6 +258,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   protected blur(f: Field) {
     this.cvaOnTouched();
+    this.fieldLifecycleChange.emit({ phase: 'blur', field: f, value: f.control.value });
     if (f.editable) {
       f.control.markAsTouched();
       this.refresh();
@@ -336,6 +336,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     this.setDirty(true);
     this.arrayLifecycleChange.emit({ name, event });
   }
+  protected arrayFieldLifecycleChanged(event: UltimateFieldLifecycleEvent) {
+    this.fieldLifecycleChange.emit(event);
+  }
   private reconcile(load: boolean) {
     const old = new Map(this.rows.map((f) => [f.name, f]));
     const names = new Set<string>();
@@ -385,6 +388,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
         return previous;
       }
       const f = new Field(c, options);
+      f.focusHandler = () => this.focus(f);
       f.control.setValue(normalize(f, this.baseline[name]));
       f.subscription = f.control.valueChanges
         .pipe(startWith(f.control.value), pairwise())
@@ -401,6 +405,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
             }
           }
           if (same(before, after)) return;
+          this.fieldLifecycleChange.emit({ phase: 'valueChange', field: f, value: after });
           delete this.server[name];
           this.setDirty(true);
           this.refresh();
@@ -423,6 +428,14 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       section.fields.map((field) => (typeof field === 'string' ? field : field.name)),
     );
     return this.rows.filter((field) => names.has(field.name));
+  }
+
+  protected fieldFocusIn(f: Field) {
+    this.fieldLifecycleChange.emit({ phase: 'focus', field: f, value: f.control.value });
+  }
+
+  protected customFieldLifecycle(event: UltimateFieldLifecycleEvent) {
+    this.fieldLifecycleChange.emit(event);
   }
 
   protected fieldSpan(field: Field, breakpoint: FormBreakpoint) {
@@ -566,7 +579,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private focus(f: Field) {
     const root = this.host.querySelector('#' + f.id);
     const target = root?.querySelector<HTMLElement>(
-      'input:enabled,textarea:enabled,mat-select,[tabindex="0"]',
+      'input:enabled,textarea:enabled,button:enabled,mat-select,[data-uf-focus-target],[tabindex="0"]',
     );
     target?.focus();
     return !!target;
