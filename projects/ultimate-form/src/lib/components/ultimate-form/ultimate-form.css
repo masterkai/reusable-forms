@@ -87,6 +87,10 @@ legend {
   outline: var(--uf-focus-ring);
   outline-offset: 2px;
 }
+.summary-item[aria-current='true'] {
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+}
 .field-shell:focus-within {
   outline: 2px solid var(--mat-sys-primary, #075abd);
   outline-offset: 3px;

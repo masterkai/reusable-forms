@@ -41,7 +41,13 @@
       <div class="array-grid">
         @for (f of item.fields; track f.id) {
           @if (f.visible) {
-            <div class="array-field" [id]="f.id" (focusin)="fieldFocusIn(f)" (focusout)="fieldBlur(f)">
+            <div
+              class="array-field"
+              [id]="f.id"
+              (focusin)="fieldFocusIn(f)"
+              (focusout)="fieldBlur(f)"
+              (keydown)="restoreSummaryFocus($event)"
+            >
               @if (resolveFieldComponent(f); as customField) {
                 <uf-field-outlet
                   [component]="customField"

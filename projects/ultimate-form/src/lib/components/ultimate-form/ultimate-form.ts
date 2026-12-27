@@ -165,6 +165,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   private server: FieldErrors = {};
   protected summary: string[] = [];
   protected summaryItems: UltimateFormErrorSummaryItem[] = [];
+  protected activeSummaryId?: string;
   private pendingSummaryItems: UltimateFormErrorSummaryItem[] = [];
   private summaryUpdateScheduled = false;
   private writing = false;
@@ -590,9 +591,17 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     return !!target;
   }
   protected focusSummaryItem(item: UltimateFormErrorSummaryItem) {
+    this.activeSummaryId = item.id;
+    const summaryButtonId = this.summaryButtonId(item.id);
+    this.host.ownerDocument
+      .querySelector<HTMLElement>('[aria-current="true"][id^="uf-summary-"]')
+      ?.removeAttribute('aria-current');
+    this.host.ownerDocument.getElementById(summaryButtonId)?.setAttribute('aria-current', 'true');
     if (item.fieldName && !item.arrayName) {
       const field = this.rows.find((candidate) => candidate.name === item.fieldName);
-      return field ? this.focus(field) : false;
+      if (!field || !this.focus(field)) return false;
+      this.host.querySelector<HTMLElement>('#' + field.id)?.setAttribute('data-uf-summary-return', summaryButtonId);
+      return true;
     }
     if (item.arrayName) {
       const array = this.arrayField(item.arrayName);
@@ -603,10 +612,28 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
           '#' + array.config().name + '-item-' + (item.itemIndex ?? 0),
         );
         target?.scrollIntoView?.({ block: 'nearest' });
+        (this.host.ownerDocument.activeElement as HTMLElement | null)
+          ?.closest('.array-field')
+          ?.setAttribute('data-uf-summary-return', summaryButtonId);
       }
       return focused;
     }
     return false;
+  }
+  protected summaryKeydown(event: KeyboardEvent, item: UltimateFormErrorSummaryItem) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.focusSummaryItem(item);
+  }
+  protected summaryButtonId(itemId: string) {
+    return 'uf-summary-' + itemId;
+  }
+  protected restoreSummaryFocus(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    const returnId = (event.currentTarget as HTMLElement).getAttribute('data-uf-summary-return');
+    if (!returnId) return;
+    event.preventDefault();
+    this.host.ownerDocument.getElementById(returnId)?.focus();
   }
   focusFirstInvalid() {
     for (const f of this.rows) if (f.editable && f.errors.length && this.focus(f)) return;

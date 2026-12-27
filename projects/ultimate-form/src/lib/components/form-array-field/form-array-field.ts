@@ -478,6 +478,14 @@ export class FormArrayField implements OnChanges, OnDestroy {
     return !!target;
   }
 
+  protected restoreSummaryFocus(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    const returnId = (event.currentTarget as HTMLElement).getAttribute('data-uf-summary-return');
+    if (!returnId) return;
+    event.preventDefault();
+    this.host.ownerDocument.getElementById(returnId)?.focus();
+  }
+
   private emitValue() {
     if (!this.initialized) return;
     this.valueChange.emit(this.values());

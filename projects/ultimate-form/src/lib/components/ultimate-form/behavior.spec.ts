@@ -1394,8 +1394,12 @@ describe('UltimateForm', () => {
     expect(root.querySelector('.summary')?.textContent).toContain('name · 此欄位為必填');
     const syncSummary = root.querySelector<HTMLButtonElement>('.summary-item[data-error-source="sync"]')!;
     expect(syncSummary.getAttribute('aria-label')).toContain('前往 name');
-    syncSummary.click();
+    syncSummary.focus();
+    syncSummary.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(document.activeElement).toBe(input);
+    expect(syncSummary.getAttribute('aria-current')).toBe('true');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).toBe(syncSummary);
 
     type('taken');
     await fixture.whenStable();
@@ -1406,8 +1410,13 @@ describe('UltimateForm', () => {
     expect(input.getAttribute('aria-describedby')).toContain('-async-errors');
     expect(root.querySelector('.summary')?.textContent).toContain('name · Value is unavailable.');
     expect(root.querySelector('[id$="-async-errors"]')?.textContent).toContain('Value is unavailable.');
-    root.querySelector<HTMLButtonElement>('.summary-item[data-error-source="async"]')!.click();
+    const asyncSummary = root.querySelector<HTMLButtonElement>('.summary-item[data-error-source="async"]')!;
+    asyncSummary.focus();
+    asyncSummary.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     expect(document.activeElement).toBe(input);
+    expect(asyncSummary.getAttribute('aria-current')).toBe('true');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).toBe(asyncSummary);
   });
   it('focuses the FormArray item and field selected from the error summary', async () => {
     setup([], {
@@ -1431,6 +1440,13 @@ describe('UltimateForm', () => {
     itemSummary.click();
     expect(document.activeElement).toBe(root.querySelectorAll('.array-item input')[1]);
     expect(itemSummary.getAttribute('aria-label')).toContain('attendees 2');
+    expect(itemSummary.getAttribute('aria-current')).toBe('true');
+    (document.activeElement as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(document.activeElement).toBe(itemSummary);
+    itemSummary.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(document.activeElement).toBe(root.querySelectorAll('.array-item input')[1]);
   });
   it('emits custom field lifecycle events and focuses its registered error target', async () => {
     fixture = TestBed.createComponent(UltimateForm);

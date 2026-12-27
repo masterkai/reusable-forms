@@ -31,9 +31,13 @@
         <button
           type="button"
           class="summary-item"
+          [id]="summaryButtonId(item.id)"
           [attr.data-error-source]="item.source"
+          [attr.aria-current]="activeSummaryId === item.id ? 'true' : null"
+          aria-keyshortcuts="Enter Space"
           [attr.aria-label]="'前往 ' + item.label + '：' + item.message"
           (click)="focusSummaryItem(item)"
+          (keydown)="summaryKeydown($event, item)"
         >{{ item.label }} · {{ item.message }}</button>
       }
   </div>
@@ -93,6 +97,7 @@
         [style.--field-order-desktop]="fieldOrder(f, 'desktop')"
         (focusin)="fieldFocusIn(f)"
         (focusout)="blur(f)"
+        (keydown)="restoreSummaryFocus($event)"
       >
         @if (f.locked && f.choice && !f.control.disabled) {
           <div [attr.aria-label]="f.label">
