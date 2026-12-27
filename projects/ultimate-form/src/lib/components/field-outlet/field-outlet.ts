@@ -1,7 +1,13 @@
-import { AfterViewInit, Component, input, OnDestroy, output, Type } from '@angular/core';
+import { AfterViewInit, Component, input, OnDestroy, output, Type, ViewChild } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { Field } from '../../models/field';
-import { UltimateFieldLifecycleEvent, UltimateFormRenderMode } from '../../models/types';
+import {
+  FormValue,
+  UltimateFieldControlAccessor,
+  UltimateFieldLifecycleEvent,
+  UltimateFormRenderMode,
+} from '../../models/types';
 
 @Component({
   selector: 'uf-field-outlet',
@@ -29,10 +35,16 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
   disabled = input(false);
   readonly = input(false);
   lifecycle = output<UltimateFieldLifecycleEvent>();
+  @ViewChild(NgComponentOutlet) private outlet?: NgComponentOutlet;
+  private controlSubscription?: Subscription;
+  private statusSubscription?: Subscription;
+  private accessor?: UltimateFieldControlAccessor;
+  private destroyed = false;
 
   inputs() {
     return {
       f: this.field(),
+      control: this.field().control,
       showLabel: this.showLabel(),
       renderMode: this.renderMode(),
       loading: this.loading(),
@@ -51,11 +63,43 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    this.emit('mount');
+    queueMicrotask(() => {
+      if (this.destroyed) return;
+      this.connectControlAccessor();
+      this.emit('mount');
+    });
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
+    this.controlSubscription?.unsubscribe();
+    this.statusSubscription?.unsubscribe();
     this.emit('destroy');
+  }
+
+  private connectControlAccessor() {
+    const candidate = this.outlet?.componentInstance as Partial<UltimateFieldControlAccessor> | undefined;
+    if (
+      !candidate ||
+      typeof candidate.writeValue !== 'function' ||
+      typeof candidate.registerOnChange !== 'function' ||
+      typeof candidate.registerOnTouched !== 'function'
+    ) return;
+    this.accessor = candidate as UltimateFieldControlAccessor;
+    const control = this.field().control;
+    this.accessor.writeValue(control.value);
+    this.accessor.registerOnChange((value) => {
+      control.setValue(value as FormValue);
+      control.markAsDirty();
+    });
+    this.accessor.registerOnTouched(() => control.markAsTouched());
+    this.accessor.setDisabledState?.(control.disabled);
+    this.controlSubscription = control.valueChanges.subscribe((value) => {
+      this.accessor?.writeValue(value);
+    });
+    this.statusSubscription = control.statusChanges.subscribe(() => {
+      this.accessor?.setDisabledState?.(control.disabled);
+    });
   }
 
   private emit(phase: 'mount' | 'destroy') {

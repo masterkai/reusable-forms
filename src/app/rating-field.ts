@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { ControlValueAccessor } from '@angular/forms';
 import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
 
 @Component({
@@ -24,8 +25,8 @@ import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
         <button
           type="button"
           class="rating-option"
-          [class.selected]="f.control.value === value.toString()"
-          [attr.aria-checked]="f.control.value === value.toString()"
+          [class.selected]="this.value === value.toString()"
+          [attr.aria-checked]="this.value === value.toString()"
           role="radio"
           [disabled]="disabled || f.control.disabled"
           (click)="select(value)"
@@ -36,8 +37,9 @@ import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
     @if (readonly) { <small class="rating-state">Read only</small> }
   `,
 })
-export class RatingField {
+export class RatingField implements ControlValueAccessor {
   @Input({ required: true }) f!: UltimateFieldContext;
+  @Input() control: any;
   @Input() showLabel = true;
   @Input() renderMode: UltimateFormRenderMode = 'styled';
   @Input() loading = false;
@@ -52,10 +54,29 @@ export class RatingField {
   @Input() ariaBusy = 'false';
   @Input() ariaRequired = 'false';
   readonly values = [1, 2, 3, 4, 5];
+  value = '';
+  private onChange: (value: string) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  writeValue(value: unknown) {
+    this.value = String(value ?? '');
+  }
+
+  registerOnChange(fn: (value: string) => void) {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void) {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(isDisabled: boolean) {
+    this.disabled = isDisabled;
+  }
 
   select(value: number) {
-    this.f.control.setValue(value.toString());
-    this.f.control.markAsDirty();
-    this.f.control.markAsTouched();
+    this.value = value.toString();
+    this.onChange(this.value);
+    this.onTouched();
   }
 }

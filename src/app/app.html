@@ -91,18 +91,27 @@
       <p>表單狀態、驗證與 accessibility 由 UltimateForm 管理，視覺由 design tokens 與宿主 CSS 控制。</p>
     </div>
     <div class="array-demo-card headless-demo-card">
-      <app-ultimate-form
-        [fields]="headlessDemoFields"
-        [renderMode]="'headless'"
-        [designTokens]="headlessDemoTokens"
-        [customFields]="customFieldRegistry"
-        [isButtonVisible]="true"
-        [isDisplayNameVisible]="true"
-        [submitLabel]="'儲存設定'"
-        [validateOn]="validateOn.Change"
-        (submit)="saveGeneric($event)"
-        (fieldLifecycleChange)="onFieldLifecycle($event)"
-      />
+      <div [formGroup]="headlessCvaDemoForm">
+        <app-ultimate-form
+          formControlName="profile"
+          [fields]="headlessDemoFields"
+          [renderMode]="'headless'"
+          [designTokens]="headlessDemoTokens"
+          [customFields]="customFieldRegistry"
+          [isButtonVisible]="true"
+          [isDisplayNameVisible]="true"
+          [submitLabel]="'儲存設定'"
+          [validateOn]="validateOn.Change"
+          (submit)="saveGeneric($event)"
+          (fieldLifecycleChange)="onFieldLifecycle($event)"
+        />
+      </div>
+      <div class="async-status-grid" aria-live="polite">
+        <div><span>外層 FormControl</span><strong>{{ headlessCvaDemoForm.controls.profile.status }}</strong></div>
+        <div><span>valid</span><strong>{{ headlessCvaDemoForm.controls.profile.valid }}</strong></div>
+        <div><span>dirty</span><strong>{{ headlessCvaDemoForm.controls.profile.dirty }}</strong></div>
+        <div><span>touched</span><strong>{{ headlessCvaDemoForm.controls.profile.touched }}</strong></div>
+      </div>
       <p class="headless-demo-note">此模式輸出原生控制項，可直接套用 Tailwind、Bootstrap 或產品自訂 CSS。</p>
       <details class="lifecycle-demo">
         <summary>Field registry lifecycle events</summary>

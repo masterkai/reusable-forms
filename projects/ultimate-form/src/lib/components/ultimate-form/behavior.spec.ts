@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ControlValueAccessor, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
@@ -44,6 +44,7 @@ import {
 })
 class RegistryTextField {
   @Input({ required: true }) f!: any;
+  @Input() control: any;
   @Input() showLabel = true;
   @Input() renderMode = 'styled';
   @Input() loading = false;
@@ -58,6 +59,82 @@ class RegistryTextField {
   @Input() ariaBusy = 'false';
   @Input() ariaRequired = 'false';
   @Input() a11y: any;
+}
+
+@Component({
+  standalone: true,
+  template: `
+    <button
+      type="button"
+      data-test-cva-field
+      [disabled]="disabled"
+      (click)="increment()"
+      (blur)="onTouched()"
+    >{{ value }}</button>
+  `,
+})
+class RegistryCvaField implements ControlValueAccessor {
+  @Input({ required: true }) f!: any;
+  @Input() control: any;
+  @Input() showLabel = true;
+  @Input() renderMode = 'styled';
+  @Input() loading = false;
+  @Input() disabled = false;
+  @Input() readonly = false;
+  @Input() fieldId = '';
+  @Input() ariaLabel = '';
+  @Input() ariaDescribedBy = '';
+  @Input() ariaInvalid = 'false';
+  @Input() ariaDisabled = 'false';
+  @Input() ariaReadOnly = 'false';
+  @Input() ariaBusy = 'false';
+  @Input() ariaRequired = 'false';
+  @Input() a11y: any;
+  value = '';
+  private onChange: (value: string) => void = () => {};
+  onTouched: () => void = () => {};
+
+  writeValue(value: unknown) {
+    this.value = String(value ?? '');
+  }
+  registerOnChange(fn: (value: string) => void) {
+    this.onChange = fn;
+  }
+  registerOnTouched(fn: () => void) {
+    this.onTouched = fn;
+  }
+  setDisabledState(isDisabled: boolean) {
+    this.disabled = isDisabled;
+  }
+  increment() {
+    this.value = String(Number(this.value || 0) + 1);
+    this.onChange(this.value);
+  }
+}
+
+@Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, UltimateForm],
+  template: `
+    <div [formGroup]="form">
+      <app-ultimate-form
+        formControlName="profile"
+        [fields]="fields"
+        [customFields]="registry"
+        [isButtonVisible]="false"
+        [isDisplayNameVisible]="true"
+        [validateOn]="mode"
+      />
+    </div>
+  `,
+})
+class CustomCvaHost {
+  readonly mode = ValidateOn.Change;
+  readonly fields: FieldConfig[] = [{ name: 'count', type: 'counter' }];
+  readonly registry = { counter: RegistryCvaField };
+  readonly form = new FormGroup({
+    profile: new FormControl<FormValues>({ count: '3' }, { nonNullable: true }),
+  });
 }
 
 @Component({
@@ -1175,7 +1252,30 @@ describe('UltimateForm', () => {
     const errorId = describedBy.split(' ').find((id) => id.endsWith('-errors'))!;
     expect(root.querySelector('#' + errorId)?.textContent).toContain('必填');
   });
-  it('emits custom field lifecycle events and focuses its registered error target', () => {
+  it('bridges a registered ControlValueAccessor with an outer formControlName', async () => {
+    const hostFixture = TestBed.createComponent(CustomCvaHost);
+    const host = hostFixture.componentInstance;
+    hostFixture.detectChanges();
+    await hostFixture.whenStable();
+    hostFixture.detectChanges();
+    const custom = hostFixture.debugElement.query(By.directive(RegistryCvaField)).componentInstance as RegistryCvaField;
+    const button = (hostFixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-test-cva-field]')!;
+    expect(custom.value).toBe('3');
+
+    button.click();
+    hostFixture.detectChanges();
+    expect(host.form.controls.profile.value['count']).toBe('4');
+
+    host.form.controls.profile.setValue({ count: '9' });
+    hostFixture.detectChanges();
+    expect(custom.value).toBe('9');
+
+    host.form.controls.profile.disable();
+    hostFixture.detectChanges();
+    expect(custom.disabled).toBeTrue();
+    expect(host.form.controls.profile.disabled).toBeTrue();
+  });
+  it('emits custom field lifecycle events and focuses its registered error target', async () => {
     fixture = TestBed.createComponent(UltimateForm);
     form = fixture.componentInstance;
     root = fixture.nativeElement;
@@ -1187,6 +1287,8 @@ describe('UltimateForm', () => {
       validateOn: ValidateOn.Change,
     })) fixture.componentRef.setInput(key, value);
     const lifecycle = spyOn(form.fieldLifecycleChange, 'emit').and.callThrough();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(lifecycle.calls.allArgs().some(([event]) => event.phase === 'mount')).toBeTrue();
 

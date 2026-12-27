@@ -111,6 +111,14 @@ export interface UltimateFieldAccessibility {
   required: boolean;
 }
 
+/** Optional CVA contract implemented by a registered field component. */
+export interface UltimateFieldControlAccessor {
+  writeValue(value: FormValue): void;
+  registerOnChange(fn: (value: FormValue) => void): void;
+  registerOnTouched(fn: () => void): void;
+  setDisabledState?(isDisabled: boolean): void;
+}
+
 /** Public context passed to a field registered through the field registry. */
 export interface UltimateFieldContext {
   id: string;

@@ -137,6 +137,24 @@ registry component 會收到 `a11y: UltimateFieldAccessibility`，以及可直�
 
 自訂元件應將這些值綁到真正可操作的 input、button、select 或 composite widget root。不要自行產生不同的錯誤 id；沿用 `ariaDescribedBy` 可確保一般欄位與 FormArray item 的錯誤訊息都能被正確朗讀。
 
+#### ControlValueAccessor 與 FormControlName
+
+registry component 若實作 `ControlValueAccessor` 介面，`FieldOutlet` 會自動橋接：
+
+```ts
+export class CounterField implements ControlValueAccessor {
+  @Input() control!: AbstractControl;
+  @Input() disabled = false;
+
+  writeValue(value: unknown) { /* render value */ }
+  registerOnChange(fn: (value: FormValue) => void) { this.onChange = fn; }
+  registerOnTouched(fn: () => void) { this.onTouched = fn; }
+  setDisabledState(isDisabled: boolean) { this.disabled = isDisabled; }
+}
+```
+
+使用者互動呼叫註冊的 `onChange` / `onTouched` 後，值與 dirty/touched 會同步到 `UltimateForm` 及外層 `formControlName`。外層回填會呼叫 `writeValue`，外層 disable 會呼叫 `setDisabledState`；valid、invalid、pending 與 errors 則沿用 UltimateForm 的 NG_VALIDATORS / NG_ASYNC_VALIDATORS 整合。Demo 的 Headless 頁面展示外層 `FormGroup` 狀態。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

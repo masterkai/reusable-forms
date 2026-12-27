@@ -210,6 +210,28 @@ bootstrapApplication(App, {
 
 事件型別為 `UltimateFieldLifecycleEvent`。FormArray item 事件會額外帶上 `arrayName` 與 `itemIndex`。自訂欄位可使用 `f.focus()` 聚焦主要控制項；`focusFirstInvalid()` 也會尋找 `input`、`textarea`、`button`、`mat-select`、`[data-uf-focus-target]` 或 tabindex target。若元件有多個互動元素，請在預設錯誤輸入上加上 `data-uf-focus-target`，讓錯誤 focus 結果穩定。
 
+#### 自訂欄位 CVA 與外層 FormControlName
+
+自訂欄位可實作 Angular 的 `ControlValueAccessor` 形狀。UltimateForm 會自動連接 registry component 的 `writeValue`、`registerOnChange`、`registerOnTouched` 與 `setDisabledState`，也會傳入原生 `control` input：
+
+```ts
+export class CounterField implements ControlValueAccessor {
+  @Input() control!: AbstractControl;
+  @Input() disabled = false;
+  value = '';
+
+  writeValue(value: unknown) { this.value = String(value ?? ''); }
+  registerOnChange(fn: (value: string) => void) { this.onChange = fn; }
+  registerOnTouched(fn: () => void) { this.onTouched = fn; }
+  setDisabledState(isDisabled: boolean) { this.disabled = isDisabled; }
+
+  private onChange = (_value: string) => {};
+  private onTouched = () => {};
+}
+```
+
+元件互動時呼叫註冊的 `onChange`，失焦時呼叫 `onTouched`；值、dirty、touched、disabled 與外層 `formControlName` 會雙向同步。Demo 的 Headless 頁面以外層 `FormGroup` 包住 `UltimateForm`，可直接觀察 `status`、`valid`、`dirty` 與 `touched`。
+
 自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
 
 ```ts

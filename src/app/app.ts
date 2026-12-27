@@ -348,6 +348,12 @@ export class App {
     { name: 'satisfaction', displayName: '整體評分', type: 'rating', hint: '這個欄位由 demo 透過 field registry 提供。' },
   ];
   readonly customFieldRegistry = { rating: RatingField };
+  readonly headlessCvaDemoForm = new FormGroup({
+    profile: new FormControl<FormValues>(
+      { name: '', country: '', topics: [], note: '', satisfaction: '4' },
+      { nonNullable: true },
+    ),
+  });
   fieldLifecycleLog: string[] = [];
   readonly headlessDemoTokens = {
     primary: '#7c3aed',
