@@ -98,6 +98,19 @@ export interface UltimateFormDesignTokens {
   focusRing?: string;
 }
 
+/** Accessibility state shared with registered field components. */
+export interface UltimateFieldAccessibility {
+  id: string;
+  label: string;
+  describedBy: string;
+  errorMessageId: string;
+  invalid: boolean;
+  disabled: boolean;
+  readonly: boolean;
+  busy: boolean;
+  required: boolean;
+}
+
 /** Public context passed to a field registered through the field registry. */
 export interface UltimateFieldContext {
   id: string;
@@ -115,6 +128,7 @@ export interface UltimateFieldContext {
   pending: boolean;
   disabled: boolean;
   readonly: boolean;
+  accessibility: UltimateFieldAccessibility;
   /** Focus the field's primary focus target and return whether focus succeeded. */
   focus: () => boolean;
 }

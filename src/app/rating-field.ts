@@ -8,7 +8,18 @@ import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
     @if (showLabel) {
       <label class="rating-label">{{ f.label }}</label>
     }
-    <div class="rating-options" role="radiogroup" [attr.aria-label]="f.label" [attr.aria-busy]="loading">
+    <div
+      class="rating-options"
+      role="radiogroup"
+      [id]="fieldId"
+      [attr.aria-label]="ariaLabel"
+      [attr.aria-describedby]="ariaDescribedBy"
+      [attr.aria-invalid]="ariaInvalid"
+      [attr.aria-disabled]="ariaDisabled"
+      [attr.aria-readonly]="ariaReadOnly"
+      [attr.aria-busy]="ariaBusy"
+      [attr.aria-required]="ariaRequired"
+    >
       @for (value of values; track value) {
         <button
           type="button"
@@ -32,6 +43,14 @@ export class RatingField {
   @Input() loading = false;
   @Input() disabled = false;
   @Input() readonly = false;
+  @Input() fieldId = '';
+  @Input() ariaLabel = '';
+  @Input() ariaDescribedBy = '';
+  @Input() ariaInvalid = 'false';
+  @Input() ariaDisabled = 'false';
+  @Input() ariaReadOnly = 'false';
+  @Input() ariaBusy = 'false';
+  @Input() ariaRequired = 'false';
   readonly values = [1, 2, 3, 4, 5];
 
   select(value: number) {

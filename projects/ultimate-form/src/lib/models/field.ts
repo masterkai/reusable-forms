@@ -1,6 +1,13 @@
 import { FormControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { FieldConfig, FieldOption, FormValue, MultiFieldValidator, Validator } from './types';
+import {
+	FieldConfig,
+	FieldOption,
+	FormValue,
+	MultiFieldValidator,
+	UltimateFieldAccessibility,
+	Validator,
+} from './types';
 import { datePattern, isNotEmptyValidator, timePattern } from '../validators/validators';
 
 export function isCross(rule: Validator): rule is MultiFieldValidator {
@@ -72,6 +79,22 @@ export class Field {
 
 	get readonly() {
 		return this.locked;
+	}
+
+	get accessibility(): UltimateFieldAccessibility {
+		const hintId = this.config.hint ? this.id + '-hint' : '';
+		const errorMessageId = this.id + '-errors';
+		return {
+			id: this.id,
+			label: this.label,
+			describedBy: [hintId, this.errors.length ? errorMessageId : ''].filter(Boolean).join(' '),
+			errorMessageId,
+			invalid: this.errors.length > 0,
+			disabled: this.disabled,
+			readonly: this.readonly,
+			busy: this.pending,
+			required: this.required,
+		};
 	}
 
 	get choice() {

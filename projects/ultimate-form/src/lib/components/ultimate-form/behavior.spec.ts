@@ -27,7 +27,17 @@ import {
   template: `
     <div data-test-registry-field>
       <span>{{ f.label }}</span>
-      <input [formControl]="f.control" />
+      <input
+        [formControl]="f.control"
+        [id]="fieldId"
+        [attr.aria-label]="ariaLabel"
+        [attr.aria-describedby]="ariaDescribedBy"
+        [attr.aria-invalid]="ariaInvalid"
+        [attr.aria-disabled]="ariaDisabled"
+        [attr.aria-readonly]="ariaReadOnly"
+        [attr.aria-busy]="ariaBusy"
+        [attr.aria-required]="ariaRequired"
+      />
     </div>
   `,
   imports: [ReactiveFormsModule],
@@ -39,6 +49,15 @@ class RegistryTextField {
   @Input() loading = false;
   @Input() disabled = false;
   @Input() readonly = false;
+  @Input() fieldId = '';
+  @Input() ariaLabel = '';
+  @Input() ariaDescribedBy = '';
+  @Input() ariaInvalid = 'false';
+  @Input() ariaDisabled = 'false';
+  @Input() ariaReadOnly = 'false';
+  @Input() ariaBusy = 'false';
+  @Input() ariaRequired = 'false';
+  @Input() a11y: any;
 }
 
 @Component({
@@ -1136,6 +1155,25 @@ describe('UltimateForm', () => {
     set('disabled', false);
     set('readonly', true);
     expect(custom.readonly).toBeTrue();
+  });
+  it('provides synchronized aria attributes and error message associations', () => {
+    setup([{ name: 'name', type: 'text', required: true, hint: 'Your display name' }], {
+      customFields: { text: RegistryTextField },
+    });
+    const input = root.querySelector<HTMLInputElement>('[data-test-registry-field] input')!;
+    expect(input.getAttribute('aria-label')).toBe('name');
+    expect(input.getAttribute('aria-required')).toBe('true');
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(input.getAttribute('aria-describedby')).toContain('-hint');
+    expect(root.querySelector('[id$="-hint"]')?.textContent).toContain('Your display name');
+
+    form.validate();
+    fixture.detectChanges();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const describedBy = input.getAttribute('aria-describedby') ?? '';
+    expect(describedBy).toContain('-errors');
+    const errorId = describedBy.split(' ').find((id) => id.endsWith('-errors'))!;
+    expect(root.querySelector('#' + errorId)?.textContent).toContain('必填');
   });
   it('emits custom field lifecycle events and focuses its registered error target', () => {
     fixture = TestBed.createComponent(UltimateForm);

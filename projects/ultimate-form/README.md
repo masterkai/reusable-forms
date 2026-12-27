@@ -119,6 +119,24 @@ onFieldLifecycle(event: UltimateFieldLifecycleEvent) {
 
 這三個 input 會同步到一般欄位與 FormArray item；同樣狀態也可從 `f.pending`、`f.disabled`、`f.readonly` 取得。請將 `disabled` 傳給按鈕或輸入控制項，使用 `loading` 呈現 spinner/aria-busy，並在 `readonly` 時停止寫入。
 
+#### Accessibility contract
+
+registry component 會收到 `a11y: UltimateFieldAccessibility`，以及可直接綁定的 `fieldId`、`ariaLabel`、`ariaDescribedBy`、`ariaInvalid`、`ariaDisabled`、`ariaReadOnly`、`ariaBusy`、`ariaRequired` inputs。`FieldOutlet` 會建立 `${fieldId}-hint` 與 `${fieldId}-errors` 節點；錯誤出現時，`aria-describedby` 自動關聯錯誤訊息。
+
+```ts
+@Input() a11y!: UltimateFieldAccessibility;
+@Input() fieldId = '';
+@Input() ariaLabel = '';
+@Input() ariaDescribedBy = '';
+@Input() ariaInvalid = 'false';
+@Input() ariaDisabled = 'false';
+@Input() ariaReadOnly = 'false';
+@Input() ariaBusy = 'false';
+@Input() ariaRequired = 'false';
+```
+
+自訂元件應將這些值綁到真正可操作的 input、button、select 或 composite widget root。不要自行產生不同的錯誤 id；沿用 `ariaDescribedBy` 可確保一般欄位與 FormArray item 的錯誤訊息都能被正確朗讀。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

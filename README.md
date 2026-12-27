@@ -220,6 +220,25 @@ bootstrapApplication(App, {
 
 FormArray item 會套用相同的狀態同步規則。自訂元件應將 `disabled` 傳給互動元素、以 `loading` 顯示等待狀態，並在 `readonly` 時阻止修改但保留值。
 
+#### Accessibility contract
+
+自訂欄位會收到 `a11y` 物件與可直接綁定的 aria inputs：`fieldId`、`ariaLabel`、`ariaDescribedBy`、`ariaInvalid`、`ariaDisabled`、`ariaReadOnly`、`ariaBusy`、`ariaRequired`。`ariaDescribedBy` 會自動包含 hint 與錯誤訊息 id；`FieldOutlet` 會建立對應的可讀取錯誤節點，讓自訂元件不必自行複製驗證訊息。
+
+```html
+<div
+  [id]="fieldId"
+  [attr.aria-label]="ariaLabel"
+  [attr.aria-describedby]="ariaDescribedBy"
+  [attr.aria-invalid]="ariaInvalid"
+  [attr.aria-disabled]="ariaDisabled"
+  [attr.aria-readonly]="ariaReadOnly"
+  [attr.aria-busy]="ariaBusy"
+  [attr.aria-required]="ariaRequired"
+></div>
+```
+
+錯誤狀態更新時，`aria-invalid` 會變成 `true`，`aria-describedby` 會加入 `${fieldId}-errors`；hint 則使用 `${fieldId}-hint`。若元件有自己的可見錯誤文字，仍應沿用 `ariaDescribedBy`，避免螢幕閱讀器失去欄位與錯誤的關聯。
+
 `designTokens` 會轉成 `--uf-*` CSS custom properties，styled 與 headless mode 都能讀取：
 
 ```ts
