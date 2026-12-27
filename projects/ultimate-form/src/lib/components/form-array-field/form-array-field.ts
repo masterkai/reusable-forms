@@ -1,4 +1,15 @@
-import { Component, ElementRef, inject, input, output, OnChanges, OnDestroy, SimpleChanges, Type } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  OnChanges,
+  OnDestroy,
+  SimpleChanges,
+  Type,
+} from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -82,6 +93,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   private arrayAsyncSnapshot?: string;
   private arrayAsyncSubscription?: Subscription;
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly globalFieldRegistries = inject(ULTIMATE_FORM_FIELD_REGISTRY);
 
   protected resolveFieldComponent(field: Field): Type<unknown> | null {
@@ -342,6 +354,9 @@ export class FormArrayField implements OnChanges, OnDestroy {
       this.valid = valid;
       this.validityChange.emit(valid);
     }
+    // FormArray/FormControl mutations and async validators do not schedule
+    // change detection by themselves in a zoneless application.
+    this.changeDetector.markForCheck();
   }
 
   private startAsyncValidation(field: Field, rules: AsyncValidator[], values: FormValues) {

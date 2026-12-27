@@ -1,4 +1,14 @@
-import { AfterViewInit, Component, input, OnDestroy, output, Type, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  input,
+  OnDestroy,
+  output,
+  Type,
+  viewChild,
+} from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { Field } from '../../models/field';
@@ -48,6 +58,7 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
   private controlSubscription?: Subscription;
   private statusSubscription?: Subscription;
   private accessor?: UltimateFieldControlAccessor;
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private destroyed = false;
 
   inputs() {
@@ -113,9 +124,11 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
     this.accessor.setDisabledState?.(control.disabled);
     this.controlSubscription = control.valueChanges.subscribe((value) => {
       this.accessor?.writeValue(value);
+      this.changeDetector.markForCheck();
     });
     this.statusSubscription = control.statusChanges.subscribe(() => {
       this.accessor?.setDisabledState?.(control.disabled);
+      this.changeDetector.markForCheck();
     });
   }
 

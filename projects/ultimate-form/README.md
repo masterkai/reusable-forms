@@ -533,6 +533,22 @@ export class CustomField {
 
 template 中使用 `f().label` 與 `showLabel()`。ControlValueAccessor 的 change/touched callback 和 Reactive Forms 的 `FormControl` 不會被改成 signal，因為它們是 Angular Forms 的控制器協定；元件內部會變動且由 template 讀取的錯誤摘要狀態則使用 signal。
 
+#### Zoneless change detection
+
+Angular 21 的 zoneless 模式是 UltimateForm 的支援情境。套件會將 `valueChanges`、`statusChanges`、FormArray 更新與 async validator 結果透過 `ChangeDetectorRef.markForCheck()` 通知 Angular，因此外部 `FormControl.setValue()` 或非同步驗證完成後，欄位、錯誤摘要與 pending 狀態仍會刷新。
+
+Angular 21 應用程式可直接使用預設設定；Angular 20 或希望明確表達意圖時，可在 bootstrap 加入：
+
+```ts
+import { provideZonelessChangeDetection } from '@angular/core';
+
+bootstrapApplication(App, {
+  providers: [provideZonelessChangeDetection()],
+});
+```
+
+套件不會自行安裝全域 provider，避免覆寫宿主應用程式設定。若使用 SSR，會影響初次輸出的自訂非同步工作，請依 Angular 指南使用 `PendingTasks` 管理穩定狀態。
+
 | 輸入 | 行為 |
 | --- | --- |
 | fields 或 sections、isButtonVisible、isDisplayNameVisible、validateOn | `fields` 與 `sections` 擇一；隱藏標籤仍提供可讀名稱 |

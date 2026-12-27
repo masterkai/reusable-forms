@@ -754,6 +754,22 @@ export class RatingField {
 
 template 讀取 signal 時要呼叫它，例如 `f().label`、`disabled()`。CVA 的 `registerOnChange`、`registerOnTouched` callback 仍保留為 Angular Forms 協定；`FormControl`、`Field` 與 async subscription 也維持原生／命令式模型，不以 signal 包裝，避免破壞 Reactive Forms API。錯誤摘要的項目、焦點項目與折疊狀態則使用 signal，確保互動更新能在 signal-driven 或 zoneless 變更偵測下正確反映。
 
+### Zoneless change detection
+
+Angular 21 使用 zoneless change detection 預設值。UltimateForm 也支援此模式：模板狀態採 signal，來自 Reactive Forms observable、FormArray 更新與 async validator 的變更則會透過 `ChangeDetectorRef.markForCheck()` 通知 Angular。
+
+套件不會自行覆寫宿主應用程式的 change-detection provider。Angular 21 可直接使用預設設定；若要在較舊版本明確啟用，可在 bootstrap 加入：
+
+```ts
+import { provideZonelessChangeDetection } from '@angular/core';
+
+bootstrapApplication(App, {
+  providers: [provideZonelessChangeDetection()],
+});
+```
+
+demo 已移除 production build 的 `zone.js` polyfill。Karma 測試仍保留 `zone.js/testing` 以維持既有 runner，相容性測試則明確使用 `provideZonelessChangeDetection()`，並以 `fixture.whenStable()` 驗證外部 `FormControl` 更新與非同步驗證結果能自動刷新。
+
 ## 驗證與後續
 
 ```sh

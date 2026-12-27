@@ -1,5 +1,6 @@
 import {
   Component,
+  ChangeDetectorRef,
   computed,
   forwardRef,
   input,
@@ -162,6 +163,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   fieldLifecycleChange = output<UltimateFieldLifecycleEvent>();
   private arrayFieldRefs = viewChildren(FormArrayField);
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private baseline: InputValues = {};
   private lastInitial?: InputValues;
   private dirty = false;
@@ -883,6 +885,9 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
           this.host.querySelector<HTMLElement>('form')?.focus();
       });
     }
+    // Reactive Forms observables and async validators can update this model
+    // outside a template event. Notify Angular explicitly for zoneless apps.
+    this.changeDetector.markForCheck();
   }
   private addSummaryItem(item: UltimateFormErrorSummaryItem) {
     this.pendingSummaryItems.push(item);
