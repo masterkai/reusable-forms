@@ -6,6 +6,7 @@ import {
 	FormValue,
 	MultiFieldValidator,
 	UltimateFieldAccessibility,
+	UltimateFieldValidationState,
 	Validator,
 } from './types';
 import { datePattern, isNotEmptyValidator, timePattern } from '../validators/validators';
@@ -47,6 +48,7 @@ export class Field {
 	subscription = new Subscription();
 	errors: string[] = [];
 	asyncErrors: string[] = [];
+	syncErrors: string[] = [];
 	visible = true;
 	locked = false;
 	required = false;
@@ -95,6 +97,17 @@ export class Field {
 			readonly: this.readonly,
 			busy: this.pending,
 			required: this.required,
+		};
+	}
+
+	get validation(): UltimateFieldValidationState {
+		return {
+			syncErrors: [...this.syncErrors],
+			asyncErrors: [...this.asyncErrors],
+			errors: [...this.errors],
+			pending: this.pending,
+			valid: !this.syncErrors.length && !this.asyncErrors.length && !this.errors.length && !this.pending,
+			invalid: this.syncErrors.length > 0 || this.asyncErrors.length > 0 || this.errors.length > 0,
 		};
 	}
 

@@ -249,6 +249,47 @@ const fields: FieldConfig[] = [{
 
 custom component 應在 `loading` 或 `pending` 時呈現等待狀態，並用 `asyncErrors` / `f.errors` 顯示錯誤；不要在元件內重複呼叫 async validator。Demo 的 Headless 評分欄位選擇 2 會觸發延遲錯誤，重新選擇其他值則會驗證並清除舊錯誤。
 
+#### 自訂欄位同步 + 非同步驗證整合 API
+
+同步規則與非同步規則可以同時放在同一個 FieldConfig。UltimateForm 會先完成同步驗證；同步驗證失敗時不會啟動該欄位的 async validator，避免不必要的請求。同步通過後才會進入 pending，並在結果回來時更新 asyncErrors：
+
+```ts
+const fields: FieldConfig[] = [{
+  name: 'satisfaction',
+  type: 'rating',
+  required: true,
+  validators: [{
+    checkFn: value => String(value) !== '1',
+    errorMessage: '評分不可為 1。',
+  }],
+  asyncValidators: [{
+    checkFn: async value => {
+      await checkRatingOnServer(value);
+      return String(value) !== '2';
+    },
+    errorMessage: '評分 2 需要人工確認。',
+  }],
+}];
+```
+
+註冊元件可使用合併後的 f.validation 快照，不必自行拼接狀態：
+
+```ts
+interface UltimateFieldValidationState {
+  syncErrors: string[];
+  asyncErrors: string[];
+  errors: string[];
+  pending: boolean;
+  valid: boolean;
+  invalid: boolean;
+}
+
+@Input({ required: true }) f!: UltimateFieldContext;
+// f.validation.pending / f.validation.syncErrors / f.validation.asyncErrors
+```
+
+errors 仍是相容的完整錯誤列表；也可使用 errors、asyncErrors、pending inputs。值快速變更時，舊的 Promise／Observable 結果會被取消或忽略，不會覆寫最新的 valid、invalid 或 errors。Headless Demo 的評分欄位可選 1 測試同步錯誤、選 2 測試非同步錯誤，選 3–5 則會通過兩層驗證。
+
 自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
 
 ```ts

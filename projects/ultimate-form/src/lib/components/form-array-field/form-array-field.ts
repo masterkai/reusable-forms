@@ -301,6 +301,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
         if (!errors.length && rules.length) this.startAsyncValidation(field, rules, values);
         else this.cancelAsync(field);
         const asyncErrors = this.asyncErrors.get(field) ?? [];
+        field.syncErrors = [...errors];
         field.asyncErrors = [...asyncErrors];
         field.pending = this.asyncPending.has(field);
         field.errors = [...new Set([...errors, ...asyncErrors])];

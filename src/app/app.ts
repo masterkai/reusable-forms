@@ -66,6 +66,10 @@ export class App {
       return String(value) !== '2';
     },
   };
+  readonly ratingSyncValidator: Validator = {
+    errorMessage: '評分 1 太低，請選擇 2 到 5 分。',
+    checkFn: (value) => String(value) !== '1',
+  };
   readonly attendeeEmailAvailabilityValidator: AsyncValidator = {
     errorMessage: '這個 email 已經註冊過了。',
     checkFn: async (value) => {
@@ -356,7 +360,9 @@ export class App {
       name: 'satisfaction',
       displayName: '整體評分',
       type: 'rating',
-      hint: '這個欄位由 demo 透過 field registry 提供；選 2 可測試 async error。',
+      required: true,
+      hint: '這個欄位由 demo 透過 field registry 提供；選 1 測試同步錯誤，選 2 測試 async error。',
+      validators: [this.ratingSyncValidator],
       asyncValidators: [this.ratingAsyncValidator],
     },
   ];

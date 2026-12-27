@@ -51,6 +51,7 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
       disabled: this.disabled(),
       readonly: this.readonly(),
       pending: this.field().pending,
+      validation: this.field().validation,
       errors: this.field().errors,
       asyncErrors: this.field().asyncErrors,
       a11y: this.field().accessibility,

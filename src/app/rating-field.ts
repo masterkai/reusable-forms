@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 import { ControlValueAccessor } from '@angular/forms';
-import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
+import { UltimateFieldContext, UltimateFieldValidationState, UltimateFormRenderMode } from 'ultimate-form';
 
 @Component({
   selector: 'app-rating-field',
@@ -33,7 +33,9 @@ import { UltimateFieldContext, UltimateFormRenderMode } from 'ultimate-form';
         >{{ value }}</button>
       }
     </div>
-    @if (loading) { <small class="rating-state">Checking…</small> }
+    @if (validation.pending) { <small class="rating-state">Checking…</small> }
+    @if (validation.syncErrors.length) { <small class="rating-state">同步驗證失敗</small> }
+    @if (validation.asyncErrors.length) { <small class="rating-state">非同步驗證失敗</small> }
     @if (readonly) { <small class="rating-state">Read only</small> }
     @if (f.errors.length) {
       @for (message of f.errors; track message) {
@@ -49,6 +51,7 @@ export class RatingField implements ControlValueAccessor {
   @Input() renderMode: UltimateFormRenderMode = 'styled';
   @Input() loading = false;
   @Input() pending = false;
+  @Input() validation!: UltimateFieldValidationState;
   @Input() errors: string[] = [];
   @Input() asyncErrors: string[] = [];
   @Input() disabled = false;

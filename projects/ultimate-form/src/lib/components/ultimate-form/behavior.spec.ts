@@ -49,6 +49,7 @@ class RegistryTextField {
   @Input() renderMode = 'styled';
   @Input() loading = false;
   @Input() pending = false;
+  @Input() validation: any;
   @Input() errors: string[] = [];
   @Input() asyncErrors: string[] = [];
   @Input() disabled = false;
@@ -83,6 +84,7 @@ class RegistryCvaField implements ControlValueAccessor {
   @Input() renderMode = 'styled';
   @Input() loading = false;
   @Input() pending = false;
+  @Input() validation: any;
   @Input() errors: string[] = [];
   @Input() asyncErrors: string[] = [];
   @Input() disabled = false;
@@ -1326,6 +1328,46 @@ describe('UltimateForm', () => {
     expect(custom.pending).toBeFalse();
     expect(custom.asyncErrors).toContain('Value is unavailable.');
     expect(custom.errors).toContain('Value is unavailable.');
+  });
+  it('exposes a combined sync and async validation snapshot to custom fields', async () => {
+    const resolvers = new Map<string, (valid: boolean) => void>();
+    const host = TestBed.createComponent(CustomCvaHost);
+    host.componentInstance.fields[0].validators = [
+      { errorMessage: 'Value must not be one.', checkFn: (value) => value !== '1' },
+    ];
+    host.componentInstance.fields[0].asyncValidators = [
+      {
+        errorMessage: 'Value is unavailable.',
+        checkFn: (value) => new Promise<boolean>((resolve) => resolvers.set(String(value), resolve)),
+      },
+    ];
+    host.componentInstance.form.controls.profile.setValue({ count: '' });
+    host.detectChanges();
+    await host.whenStable();
+    host.detectChanges();
+    const custom = host.debugElement.query(By.directive(RegistryCvaField)).componentInstance as RegistryCvaField;
+    const button = (host.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-test-cva-field]')!;
+
+    button.click();
+    host.detectChanges();
+    expect(custom.validation.syncErrors).toContain('Value must not be one.');
+    expect(custom.validation.asyncErrors).toEqual([]);
+    expect(custom.validation.invalid).toBeTrue();
+    expect(custom.validation.pending).toBeFalse();
+
+    button.click();
+    host.detectChanges();
+    expect(custom.validation.syncErrors).toEqual([]);
+    expect(custom.validation.pending).toBeTrue();
+    expect(custom.validation.valid).toBeFalse();
+
+    resolvers.get('2')!(false);
+    await host.whenStable();
+    host.detectChanges();
+    expect(custom.validation.asyncErrors).toContain('Value is unavailable.');
+    expect(custom.validation.errors).toContain('Value is unavailable.');
+    expect(custom.validation.pending).toBeFalse();
+    expect(custom.validation.invalid).toBeTrue();
   });
   it('emits custom field lifecycle events and focuses its registered error target', async () => {
     fixture = TestBed.createComponent(UltimateForm);

@@ -167,6 +167,40 @@ export class CounterField implements ControlValueAccessor {
 
 相同資料也可從 `f.pending` 與 `f.asyncErrors` 取得，完整顯示錯誤則使用 `f.errors`。UltimateForm 會在值變更時取消前一個 subscription，以 snapshot 判斷結果是否仍屬於目前值；因此過期的 async response 不會覆蓋最新的 pending、valid 或 errors 狀態。這套流程同樣適用於 FormArray item 與外層 `FormControlName`。
 
+#### 同步與非同步驗證的整合 API
+
+同一個自訂欄位可以同時設定 validators 與 asyncValidators：
+
+```ts
+const fields: FieldConfig[] = [{
+  name: 'rating',
+  type: 'rating',
+  required: true,
+  validators: [minimumRating],
+  asyncValidators: [ratingAvailability],
+}];
+```
+
+執行順序是「同步通過 → 啟動非同步驗證 → pending 結束」。同步錯誤存在時，async validator 不會啟動；async validator 執行期間，pending 為 true，完成後會同步更新外層 FormControlName 的 PENDING、VALID 或 INVALID 狀態。
+
+除既有的 errors、asyncErrors、pending inputs 外，registry component 也會收到：
+
+```ts
+interface UltimateFieldValidationState {
+  syncErrors: string[];
+  asyncErrors: string[];
+  errors: string[];
+  pending: boolean;
+  valid: boolean;
+  invalid: boolean;
+}
+
+@Input({ required: true }) f!: UltimateFieldContext;
+// f.validation 是每次驗證刷新後的不可變快照
+```
+
+f.validation.syncErrors 只包含同步規則錯誤，f.validation.asyncErrors 只包含非同步規則錯誤，f.validation.errors 則是元件目前應呈現的完整錯誤。不要在 custom component 內自行訂閱或呼叫 validator；只需使用這個快照呈現 loading、錯誤與成功狀態。Headless Demo 的 rating 欄位展示同步錯誤、非同步錯誤與成功三種狀態。
+
 ```html
 <app-ultimate-form
   [fields]="fields"
