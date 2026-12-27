@@ -111,6 +111,13 @@ export interface UltimateFieldAccessibility {
   required: boolean;
 }
 
+export interface UltimateFieldErrorGroups {
+  sync: string[];
+  async: string[];
+  server: string[];
+  all: string[];
+}
+
 /** Combined validation state exposed to registered field components. */
 export interface UltimateFieldValidationState {
   /** Errors produced by required, built-in, global, field and cross-field rules. */
@@ -122,6 +129,7 @@ export interface UltimateFieldValidationState {
   pending: boolean;
   valid: boolean;
   invalid: boolean;
+  errorGroups: UltimateFieldErrorGroups;
 }
 
 /** Optional CVA contract implemented by a registered field component. */
@@ -143,6 +151,8 @@ export interface UltimateFieldContext {
   options: FieldOption[];
   errors: string[];
   asyncErrors: string[];
+  serverErrors: string[];
+  errorGroups: UltimateFieldErrorGroups;
   visible: boolean;
   required: boolean;
   locked: boolean;

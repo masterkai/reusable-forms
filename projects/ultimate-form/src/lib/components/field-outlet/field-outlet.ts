@@ -22,7 +22,16 @@ import {
       <span class="uf-field-a11y-text" [id]="field().id + '-hint'">{{ field().config.hint }}</span>
     }
     @if (field().errors.length) {
-      <span class="uf-field-a11y-text" [id]="field().id + '-errors'" role="alert">{{ field().errors.join(' ') }}</span>
+      <span class="uf-field-a11y-text" [id]="field().id + '-errors'" aria-hidden="true">{{ field().errors.join(' ') }}</span>
+      @if (field().errorGroups.sync.length) {
+        <span class="uf-field-a11y-text" [id]="field().id + '-sync-errors'" role="alert">{{ displayedErrors(field().errorGroups.sync).join(' ') }}</span>
+      }
+      @if (field().errorGroups.async.length) {
+        <span class="uf-field-a11y-text" [id]="field().id + '-async-errors'" role="alert">{{ displayedErrors(field().errorGroups.async).join(' ') }}</span>
+      }
+      @if (field().errorGroups.server.length) {
+        <span class="uf-field-a11y-text" [id]="field().id + '-server-errors'" role="alert">{{ displayedErrors(field().errorGroups.server).join(' ') }}</span>
+      }
     }
   `,
 })
@@ -64,6 +73,10 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
       ariaBusy: this.field().accessibility.busy ? 'true' : 'false',
       ariaRequired: this.field().accessibility.required ? 'true' : 'false',
     };
+  }
+
+  displayedErrors(group: string[]) {
+    return group.filter((message) => this.field().errors.includes(message));
   }
 
   ngAfterViewInit() {

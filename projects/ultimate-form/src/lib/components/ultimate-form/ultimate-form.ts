@@ -691,6 +691,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       const asyncErrors = this.asyncErrors[f.name] ?? [];
       f.syncErrors = [...errors];
       f.asyncErrors = [...asyncErrors];
+      f.serverErrors = [...server];
       f.pending = this.asyncPending.has(f.name);
       const show =
         this.attempted ||
@@ -699,6 +700,12 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
       if (errors.length || server.length || asyncErrors.length || this.asyncPending.has(f.name))
         this.valid = false;
     }
+    for (const f of this.rows) {
+      if (f.visible && f.errors.length) {
+        this.summary.push(...f.errors.map((message) => f.label + ' · ' + message));
+      }
+    }
+    this.summary = [...new Set(this.summary)];
     const pending = this.isPending();
     if (this.valid !== this.lastValid) {
       this.lastValid = this.valid;

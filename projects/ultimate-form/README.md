@@ -201,6 +201,25 @@ interface UltimateFieldValidationState {
 
 f.validation.syncErrors 只包含同步規則錯誤，f.validation.asyncErrors 只包含非同步規則錯誤，f.validation.errors 則是元件目前應呈現的完整錯誤。不要在 custom component 內自行訂閱或呼叫 validator；只需使用這個快照呈現 loading、錯誤與成功狀態。Headless Demo 的 rating 欄位展示同步錯誤、非同步錯誤與成功三種狀態。
 
+#### 錯誤分組、摘要與 ARIA
+
+`f.validation.errorGroups` 提供穩定的來源分組：
+
+```ts
+interface UltimateFieldErrorGroups {
+  sync: string[];
+  async: string[];
+  server: string[];
+  all: string[];
+}
+```
+
+`sync` 包含 required、內建、global、field 與跨欄規則；`async` 來自 `asyncValidators`；`server` 來自 `setServerErrors()`；`all` 是去重後的完整集合。`f.errors` 仍是依 touched/dirty/submit 顯示策略篩選後的列表。
+
+UltimateForm 會自動將可見欄位錯誤放入頂端的 `role="alert"` 摘要，格式為「欄位名稱 · 錯誤訊息」。FieldOutlet 會輸出 ${fieldId}-sync-errors、${fieldId}-async-errors、${fieldId}-server-errors，並把目前可見的節點 ID 放入 `aria-describedby`；`aria-invalid` 與 `aria-busy` 也會同步。自訂元件請直接綁定傳入的 `ariaDescribedBy`，不要自行產生錯誤訊息 ID。
+
+Headless Demo 的評分欄位下方可展開查看外層 `FormControl` 錯誤，選擇 1、2 時分別觀察同步／非同步摘要與 ARIA 關聯。
+
 ```html
 <app-ultimate-form
   [fields]="fields"

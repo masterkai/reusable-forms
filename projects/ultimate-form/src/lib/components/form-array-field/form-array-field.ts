@@ -303,6 +303,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
         const asyncErrors = this.asyncErrors.get(field) ?? [];
         field.syncErrors = [...errors];
         field.asyncErrors = [...asyncErrors];
+        field.serverErrors = [];
         field.pending = this.asyncPending.has(field);
         field.errors = [...new Set([...errors, ...asyncErrors])];
         if (field.errors.length || this.asyncPending.has(field)) valid = false;

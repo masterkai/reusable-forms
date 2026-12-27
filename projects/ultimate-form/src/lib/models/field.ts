@@ -6,6 +6,7 @@ import {
 	FormValue,
 	MultiFieldValidator,
 	UltimateFieldAccessibility,
+	UltimateFieldErrorGroups,
 	UltimateFieldValidationState,
 	Validator,
 } from './types';
@@ -49,6 +50,7 @@ export class Field {
 	errors: string[] = [];
 	asyncErrors: string[] = [];
 	syncErrors: string[] = [];
+	serverErrors: string[] = [];
 	visible = true;
 	locked = false;
 	required = false;
@@ -87,10 +89,16 @@ export class Field {
 	get accessibility(): UltimateFieldAccessibility {
 		const hintId = this.config.hint ? this.id + '-hint' : '';
 		const errorMessageId = this.id + '-errors';
+		const groups = this.errorGroups;
+		const displayedErrorIds = [
+			groups.sync.some((message) => this.errors.includes(message)) ? this.id + '-sync-errors' : '',
+			groups.async.some((message) => this.errors.includes(message)) ? this.id + '-async-errors' : '',
+			groups.server.some((message) => this.errors.includes(message)) ? this.id + '-server-errors' : '',
+		].filter(Boolean);
 		return {
 			id: this.id,
 			label: this.label,
-			describedBy: [hintId, this.errors.length ? errorMessageId : ''].filter(Boolean).join(' '),
+			describedBy: [hintId, ...displayedErrorIds].filter(Boolean).join(' '),
 			errorMessageId,
 			invalid: this.errors.length > 0,
 			disabled: this.disabled,
@@ -101,6 +109,7 @@ export class Field {
 	}
 
 	get validation(): UltimateFieldValidationState {
+		const errorGroups = this.errorGroups;
 		return {
 			syncErrors: [...this.syncErrors],
 			asyncErrors: [...this.asyncErrors],
@@ -108,6 +117,19 @@ export class Field {
 			pending: this.pending,
 			valid: !this.syncErrors.length && !this.asyncErrors.length && !this.errors.length && !this.pending,
 			invalid: this.syncErrors.length > 0 || this.asyncErrors.length > 0 || this.errors.length > 0,
+			errorGroups,
+		};
+	}
+
+	get errorGroups(): UltimateFieldErrorGroups {
+		const sync = [...this.syncErrors];
+		const async = [...this.asyncErrors];
+		const server = [...this.serverErrors];
+		return {
+			sync,
+			async,
+			server,
+			all: [...new Set([...sync, ...async, ...server])],
 		};
 	}
 

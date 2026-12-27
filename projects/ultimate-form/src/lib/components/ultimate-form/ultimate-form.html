@@ -21,7 +21,7 @@
   [style.--uf-focus-ring]="designTokens().focusRing ?? null"
 >
   @if (summary.length) {
-    <div class="summary error" tabindex="-1" role="alert">
+    <div class="summary error" tabindex="-1" role="alert" aria-live="assertive" aria-label="表單錯誤摘要">
       @for (msg of summary; track $index) {
         <div>{{ msg }}</div>
       }

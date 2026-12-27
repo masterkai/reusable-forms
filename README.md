@@ -290,6 +290,29 @@ interface UltimateFieldValidationState {
 
 errors 仍是相容的完整錯誤列表；也可使用 errors、asyncErrors、pending inputs。值快速變更時，舊的 Promise／Observable 結果會被取消或忽略，不會覆寫最新的 valid、invalid 或 errors。Headless Demo 的評分欄位可選 1 測試同步錯誤、選 2 測試非同步錯誤，選 3–5 則會通過兩層驗證。
 
+#### 自訂欄位錯誤顯示策略
+
+自訂欄位可依來源分組顯示錯誤：
+
+- `f.validation.errorGroups.sync`：required、內建、global、field 與跨欄同步規則
+- `f.validation.errorGroups.async`：`asyncValidators` 產生的錯誤
+- `f.validation.errorGroups.server`：`setServerErrors()` 回傳的後端錯誤
+- `f.validation.errorGroups.all`：三類錯誤去重後的完整集合
+
+`f.errors` 仍是目前應顯示的錯誤列表，套件會依 `validateOn`、touched/dirty 與 submit 嘗試控制顯示時機。UltimateForm 會把可見欄位錯誤自動加入頂端 `role="alert"` 的錯誤摘要，格式為「欄位名稱 · 錯誤訊息」；因此 custom component 不需要自行建立第二份摘要。
+
+FieldOutlet 會建立 `fieldId-sync-errors`、`fieldId-async-errors` 與 `fieldId-server-errors` 節點，並只把目前可見分組的 ID 放入 `aria-describedby`；`aria-invalid`、`aria-busy` 也會同步。元件若自行渲染錯誤，請沿用 `ariaDescribedBy`，不要另造錯誤 ID：
+
+```ts
+@Input() ariaDescribedBy = '';
+@Input({ required: true }) f!: UltimateFieldContext;
+
+// 顯示分組
+f.validation.errorGroups.sync;
+f.validation.errorGroups.async;
+f.validation.errors;
+```
+
 自訂欄位也會收到 `loading`、`disabled` 與 `readonly` inputs。`loading` 會跟隨欄位 async validator 的 pending 狀態；`disabled` 會跟隨 control disabled、表單 disabled、條件停用與隱藏狀態；`readonly` 會跟隨欄位或表單 readonly。相同狀態也可從 `f.pending`、`f.disabled` 與 `f.readonly` 讀取：
 
 ```ts

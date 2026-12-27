@@ -112,6 +112,10 @@
         <div><span>dirty</span><strong>{{ headlessCvaDemoForm.controls.profile.dirty }}</strong></div>
         <div><span>touched</span><strong>{{ headlessCvaDemoForm.controls.profile.touched }}</strong></div>
       </div>
+      <details class="array-demo-value">
+        <summary>查看自訂欄位錯誤分組與摘要資料</summary>
+        <pre>{{ headlessCvaDemoForm.controls.profile.errors | json }}</pre>
+      </details>
       <p class="headless-demo-note">此模式輸出原生控制項，可直接套用 Tailwind、Bootstrap 或產品自訂 CSS。</p>
       <details class="lifecycle-demo">
         <summary>Field registry lifecycle events</summary>

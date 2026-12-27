@@ -1369,6 +1369,38 @@ describe('UltimateForm', () => {
     expect(custom.validation.pending).toBeFalse();
     expect(custom.validation.invalid).toBeTrue();
   });
+  it('groups custom-field errors and links the visible groups to the ARIA description', async () => {
+    const available: AsyncValidator = {
+      errorMessage: 'Value is unavailable.',
+      checkFn: async (value) => {
+        await Promise.resolve();
+        return value !== 'taken';
+      },
+    };
+    setup(
+      [{ name: 'name', type: 'text', required: true, asyncValidators: [available] }],
+      { customFields: { text: RegistryTextField } },
+    );
+    const custom = fixture.debugElement.query(By.directive(RegistryTextField)).componentInstance as RegistryTextField;
+    const input = root.querySelector<HTMLInputElement>('[data-test-registry-field] input')!;
+
+    form.validate();
+    fixture.detectChanges();
+    expect(custom.validation.errorGroups.sync).toContain('此欄位為必填');
+    expect(custom.validation.errorGroups.async).toEqual([]);
+    expect(input.getAttribute('aria-describedby')).toContain('-sync-errors');
+    expect(root.querySelector('.summary')?.textContent).toContain('name · 此欄位為必填');
+
+    type('taken');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(custom.validation.errorGroups.sync).toEqual([]);
+    expect(custom.validation.errorGroups.async).toContain('Value is unavailable.');
+    expect(custom.validation.errorGroups.all).toContain('Value is unavailable.');
+    expect(input.getAttribute('aria-describedby')).toContain('-async-errors');
+    expect(root.querySelector('.summary')?.textContent).toContain('name · Value is unavailable.');
+    expect(root.querySelector('[id$="-async-errors"]')?.textContent).toContain('Value is unavailable.');
+  });
   it('emits custom field lifecycle events and focuses its registered error target', async () => {
     fixture = TestBed.createComponent(UltimateForm);
     form = fixture.componentInstance;
