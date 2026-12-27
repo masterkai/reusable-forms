@@ -11,7 +11,7 @@ describe('Activity editor', () => {
   }
   it('T12 strict dates and times, midnight, overnight, order and leap days', () => {
     const fixture = setup(),
-      form = fixture.componentInstance.schedule;
+      form = fixture.componentInstance.schedule();
     const valid = {
       date_start: '2024-02-29',
       date_end: '2024-03-01',
@@ -40,7 +40,9 @@ describe('Activity editor', () => {
   it('T13 incomplete drafts, jump, conditional URL, diff, retry and new baseline', async () => {
     const fixture = setup(),
       editor = fixture.componentInstance;
-    const { stepper, basic, schedule } = editor;
+    const stepper = editor.stepper();
+    const basic = editor.basic();
+    const schedule = editor.schedule();
     const go = async (index: number) => {
       stepper.selectedIndex = index;
       fixture.detectChanges();

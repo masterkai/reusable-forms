@@ -1,4 +1,4 @@
-<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth()">
   <fieldset [attr.aria-label]="displayName() || name()">
     @if (isDisplayNameVisible()) {
       <legend>{{ displayName() || name() }}</legend>

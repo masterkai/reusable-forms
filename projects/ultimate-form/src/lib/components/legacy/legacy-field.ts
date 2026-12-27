@@ -1,8 +1,8 @@
-import { Directive, input, output, Input } from '@angular/core';
+import { Directive, input, output } from '@angular/core';
 // Compatibility inputs for consumers importing individual controls.
 @Directive()
 export abstract class LegacyField {
-  @Input() columnWidth = '100%';
+  columnWidth = input('100%');
   name = input.required<string>();
   isDisplayNameVisible = input(true);
   displayName = input<string>();

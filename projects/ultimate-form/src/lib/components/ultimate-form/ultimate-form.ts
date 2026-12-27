@@ -9,8 +9,7 @@ import {
   ElementRef,
   inject,
   SimpleChanges,
-  ViewChildren,
-  QueryList,
+  viewChildren,
   Type,
 } from '@angular/core';
 import {
@@ -160,7 +159,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   dirtyChange = output<boolean>();
   arrayLifecycleChange = output<{ name: string; event: FormArrayItemLifecycleEvent }>();
   fieldLifecycleChange = output<UltimateFieldLifecycleEvent>();
-  @ViewChildren(FormArrayField) private arrayFieldRefs?: QueryList<FormArrayField>;
+  private arrayFieldRefs = viewChildren(FormArrayField);
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private baseline: InputValues = {};
   private lastInitial?: InputValues;
@@ -680,7 +679,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   focusFirstInvalid() {
     for (const f of this.rows) if (f.editable && f.errors.length && this.focus(f)) return;
-    for (const array of this.arrayFieldRefs?.toArray() ?? []) if (array.focusFirstInvalid()) return;
+    for (const array of this.arrayFieldRefs()) if (array.focusFirstInvalid()) return;
     this.host.querySelector<HTMLElement>('.summary')?.focus();
   }
 
@@ -705,7 +704,7 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
 
   private arrayField(name: string) {
-    return this.arrayFieldRefs?.toArray().find((field) => field.config().name === name);
+    return this.arrayFieldRefs().find((field) => field.config().name === name);
   }
   private refresh() {
     let values = this.getValues();

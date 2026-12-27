@@ -1,4 +1,4 @@
-<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth">
+<div class="wrapper" (focusout)="onBlur()" [style.width]="columnWidth()">
   <mat-form-field subscriptSizing="dynamic">
     @if (isDisplayNameVisible()) {
       <mat-label class="group-label">{{ displayName() || name() }}</mat-label>

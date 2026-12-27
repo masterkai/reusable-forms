@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, input, OnDestroy, output, Type, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, input, OnDestroy, output, Type, viewChild } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { Field } from '../../models/field';
@@ -44,7 +44,7 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
   disabled = input(false);
   readonly = input(false);
   lifecycle = output<UltimateFieldLifecycleEvent>();
-  @ViewChild(NgComponentOutlet) private outlet?: NgComponentOutlet;
+  private outlet = viewChild(NgComponentOutlet);
   private controlSubscription?: Subscription;
   private statusSubscription?: Subscription;
   private accessor?: UltimateFieldControlAccessor;
@@ -95,7 +95,7 @@ export class FieldOutlet implements AfterViewInit, OnDestroy {
   }
 
   private connectControlAccessor() {
-    const candidate = this.outlet?.componentInstance as Partial<UltimateFieldControlAccessor> | undefined;
+    const candidate = this.outlet()?.componentInstance as Partial<UltimateFieldControlAccessor> | undefined;
     if (
       !candidate ||
       typeof candidate.writeValue !== 'function' ||

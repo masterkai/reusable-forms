@@ -21,7 +21,7 @@ export class CheckboxField extends FieldView {
   }
 
   protected columns(breakpoint: 'mobile' | 'tablet' | 'desktop') {
-    const layout = this.f.config.choiceLayout;
+    const layout = this.f().config.choiceLayout;
     const value = typeof layout?.columns === 'number' ? layout.columns : layout?.columns?.[breakpoint];
     const fallback = layout?.variant === 'card' ? 2 : layout?.variant === 'chip' ? 3 : 1;
     return Math.max(1, Math.min(12, value ?? fallback));

@@ -1,7 +1,7 @@
 import { ActivityEditor } from './activity-editor';
 import { RatingField } from './rating-field';
 import { MatButtonModule } from '@angular/material/button';
-import { Component, ViewChild } from '@angular/core';
+import { Component, viewChild } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -333,8 +333,8 @@ export class App {
   arrayDemoValid = true;
   genericSubmittedValue?: FormValues;
   workshopSubmittedValue?: FormValues;
-  @ViewChild('arrayForm') arrayForm?: UltimateForm;
-  @ViewChild('headlessForm') headlessForm?: UltimateForm;
+  private arrayForm = viewChild<UltimateForm>('arrayForm');
+  private headlessForm = viewChild<UltimateForm>('headlessForm');
 
   activity = false;
   workshop = false;
@@ -439,7 +439,7 @@ export class App {
   }
 
   setHeadlessServerError() {
-    this.headlessForm?.setServerErrors({ name: ['伺服器拒絕這個名稱。'] });
+    this.headlessForm()?.setServerErrors({ name: ['伺服器拒絕這個名稱。'] });
   }
 
   onFieldLifecycle(event: UltimateFieldLifecycleEvent) {
@@ -459,8 +459,8 @@ export class App {
   }
 
   submitArrayDemo() {
-    if (!this.arrayForm?.validate()) {
-      this.arrayForm?.focusFirstInvalid();
+    if (!this.arrayForm()?.validate()) {
+      this.arrayForm()?.focusFirstInvalid();
       return;
     }
     this.arrayDemoSubmitted = true;
