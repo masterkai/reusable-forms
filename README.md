@@ -75,7 +75,7 @@ export class ProfileExample {
 
 ### Sections 與 responsive Grid
 
-需要多欄、分區或響應式欄位時，可改用 `sections`。每個 section 的欄位使用 12 欄 Grid；`colSpan` 可給固定數字，或分別設定 `mobile`、`tablet`、`desktop`。未指定的 breakpoint 預設為 12 欄。
+需要多欄、分區或響應式欄位時，可改用 `sections`。每個 section 預設使用 12 欄 CSS Grid；`colSpan`、`rowSpan` 與 `order` 可給固定數字，或分別設定 `mobile`、`tablet`、`desktop`。未指定的 breakpoint 分別回退到 desktop 值，再回退到預設值。
 
 ```ts
 sections: FormSection[] = [
@@ -83,10 +83,27 @@ sections: FormSection[] = [
     id: 'contact',
     title: '聯絡資料',
     description: '通知會寄到以下信箱。',
+    layout: {
+      columns: 12,
+      gap: '16px',
+      breakpoint: 'container',
+    },
     fields: [
-      { name: 'name', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
-      { name: 'phone', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
-      { name: 'email', required: true, layout: { colSpan: 12 } },
+      {
+        name: 'name',
+        required: true,
+        layout: {
+          colSpan: { mobile: 12, tablet: 6, desktop: 6 },
+          rowSpan: { desktop: 2 },
+          order: { mobile: 2, desktop: 1 },
+        },
+      },
+      {
+        name: 'phone',
+        required: true,
+        layout: { colSpan: { mobile: 12, tablet: 6, desktop: 6 }, order: 2 },
+      },
+      { name: 'email', required: true, layout: { colSpan: 12, order: 3 } },
     ],
   },
 ];
@@ -102,6 +119,38 @@ sections: FormSection[] = [
 ```
 
 `sections` 與舊的 `fields` API 擇一使用。`fields` 和 `flexDirection` 仍可用於既有的平面表單；新 Grid 只負責表單內欄位排列，頁面的主欄、側欄和摘要卡片應由宿主元件用 CSS Grid 管理。
+
+#### Responsive layout schema
+
+`FormSection.layout` 支援完整的 section-level Grid 設定：
+
+| 屬性 | 說明 |
+| --- | --- |
+| `columns` | 每個 breakpoint 的 Grid 欄數，預設為 12 |
+| `gap` | section 內 Grid 的間距 |
+| `breakpoint: 'viewport'` | 使用 viewport media query；預設模式 |
+| `breakpoint: 'container'` | 使用 CSS Container Query，依 section 自身寬度響應 |
+| `containerQuery: true` | `breakpoint: 'container'` 的別名 |
+
+欄位的 `layout` 支援：
+
+```ts
+{
+  name: 'address',
+  layout: {
+    colSpan: { mobile: 12, tablet: 8, desktop: 6 },
+    rowSpan: { mobile: 1, desktop: 2 },
+    order: { mobile: 3, desktop: 1 },
+  },
+}
+```
+
+- `colSpan`：跨欄數，會限制在 1–12。
+- `rowSpan`：跨列數，預設為 1。
+- `order`：同一 Grid 中的響應式排列順序，預設為 0。
+- `mobile` 使用 600px 以下規則，`tablet` 使用 1024px 以下規則；未指定值會回退到 desktop 或預設值。
+
+使用 `breakpoint: 'container'` 時，元件會在 section 的 Grid 上設定 `container-type: inline-size`，並以 CSS `@container` 根據 section 實際寬度套用 mobile／tablet／desktop 的欄位、跨列與順序。這適合同一表單被放進側欄、dialog 或可調整寬度的卡片中，而不必依賴整個 viewport。
 
 ### 為什麼使用 UltimateForm
 

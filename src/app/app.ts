@@ -76,6 +76,11 @@ export class App {
       id: 'identity',
       title: 'Profile',
       description: 'A section can group fields without taking over form state or validation.',
+      layout: {
+        breakpoint: 'container',
+        columns: { mobile: 12, tablet: 12, desktop: 12 },
+        gap: '16px',
+      },
       fields: [
         {
           name: 'name',
@@ -102,13 +107,20 @@ export class App {
           type: 'select',
           options: ['USA', 'Canada', 'UK', 'Australia', 'Germany'],
           validators: [isNotEmptyValidator],
-          layout: { colSpan: { mobile: 12, tablet: 8, desktop: 8 } },
+          layout: {
+            colSpan: { mobile: 12, tablet: 8, desktop: 8 },
+            rowSpan: { desktop: 2 },
+            order: { mobile: 4, desktop: 5 },
+          },
         },
         {
           name: 'age',
           type: 'number',
           validators: [createMinValueValidator(21)],
-          layout: { colSpan: { mobile: 12, tablet: 4, desktop: 4 } },
+          layout: {
+            colSpan: { mobile: 12, tablet: 4, desktop: 4 },
+            order: { mobile: 5, desktop: 4 },
+          },
         },
         { name: 'email', validators: [isEmailValidator], layout: { colSpan: 12 } },
       ],

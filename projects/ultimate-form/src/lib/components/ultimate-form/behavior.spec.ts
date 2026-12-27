@@ -490,9 +490,22 @@ describe('UltimateForm', () => {
           id: 'contact',
           title: 'Contact',
           description: 'Details',
+          layout: {
+            columns: { mobile: 12, tablet: 12, desktop: 12 },
+            gap: '24px',
+            breakpoint: 'container',
+          },
           fields: [
-            { name: 'name', required: true, layout: { colSpan: { mobile: 12, desktop: 6 } } },
-            { name: 'email', layout: { colSpan: 12 } },
+            {
+              name: 'name',
+              required: true,
+              layout: {
+                colSpan: { mobile: 12, desktop: 6 },
+                rowSpan: { mobile: 1, desktop: 2 },
+                order: { mobile: 2, desktop: 1 },
+              },
+            },
+            { name: 'email', layout: { colSpan: 12, order: 2 } },
           ],
         },
       ],
@@ -500,9 +513,16 @@ describe('UltimateForm', () => {
     expect(root.querySelectorAll('.form-section').length).toBe(1);
     expect(root.textContent).toContain('Contact');
     expect(root.textContent).toContain('Details');
+    const section = root.querySelector<HTMLElement>('.form-section')!;
+    expect(section.dataset['layoutMode']).toBe('container');
+    expect(section.style.getPropertyValue('--section-columns-desktop')).toBe('12');
+    expect(section.style.getPropertyValue('--section-gap')).toBe('24px');
     const shells = root.querySelectorAll<HTMLElement>('.field-shell');
     expect(shells[0].style.getPropertyValue('--field-span-mobile')).toBe('12');
     expect(shells[0].style.getPropertyValue('--field-span-desktop')).toBe('6');
+    expect(shells[0].style.getPropertyValue('--field-row-span-desktop')).toBe('2');
+    expect(shells[0].style.getPropertyValue('--field-order-mobile')).toBe('2');
+    expect(shells[1].style.getPropertyValue('--field-order-desktop')).toBe('2');
     expect(form.getValues()).toEqual({ name: '', email: '' });
   });
   it('keeps focus on the edited field in sections mode', () => {

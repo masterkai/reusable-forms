@@ -42,7 +42,33 @@ export class ProfileExample {
 
 ### Sections 與 responsive Grid
 
-`sections` 將欄位分成具標題與描述的區段。欄位使用 12 欄 CSS Grid，`layout.colSpan` 可用固定數字或 `{ mobile, tablet, desktop }` 設定 responsive 跨欄數。舊的 `fields` / `flexDirection` API 仍可使用。
+`sections` 將欄位分成具標題與描述的區段。欄位使用 12 欄 CSS Grid，`layout.colSpan`、`rowSpan` 與 `order` 可用固定數字或 `{ mobile, tablet, desktop }` 設定 responsive 版面。舊的 `fields` / `flexDirection` API 仍可使用。
+
+Section 也能設定完整的 responsive Grid：
+
+```ts
+sections: FormSection[] = [{
+  id: 'profile',
+  layout: {
+    columns: 12,
+    gap: '16px',
+    breakpoint: 'container',
+  },
+  fields: [
+    {
+      name: 'name',
+      layout: {
+        colSpan: { mobile: 12, tablet: 6, desktop: 4 },
+        rowSpan: { desktop: 2 },
+        order: { mobile: 2, desktop: 1 },
+      },
+    },
+    { name: 'email', layout: { colSpan: 8, order: 2 } },
+  ],
+}];
+```
+
+`breakpoint: 'viewport'` 使用 viewport media query；`breakpoint: 'container'` 使用 CSS Container Query，讓欄位依 section 實際寬度響應。`containerQuery: true` 是 container 模式的別名。`columns` 預設為 12，`colSpan` 會限制在 1–12；`rowSpan` 預設為 1，`order` 預設為 0。未指定 breakpoint 值時會回退到 desktop 或預設值。
 
 UltimateForm 同時實作 `ControlValueAccessor`，可直接搭配 `formControlName`。`arrays` input 使用 `FormArrayConfig[]` 建立可新增/移除的重複 item，每個 item 使用 Angular `FormArray<FormGroup>`，提交值形狀為 `FormValues[]`。
 

@@ -17,7 +17,15 @@
   }
   @if (layoutSections.length) {
     @for (section of layoutSections; track section.id) {
-      <section class="form-section" [attr.aria-labelledby]="section.title ? section.id + '-title' : null">
+      <section
+        class="form-section"
+        [attr.aria-labelledby]="section.title ? section.id + '-title' : null"
+        [attr.data-layout-mode]="sectionLayoutMode(section)"
+        [style.--section-columns-mobile]="sectionColumns(section, 'mobile')"
+        [style.--section-columns-tablet]="sectionColumns(section, 'tablet')"
+        [style.--section-columns-desktop]="sectionColumns(section, 'desktop')"
+        [style.--section-gap]="sectionGap(section)"
+      >
         @if (section.title) {
           <h2 [id]="section.id + '-title'">{{ section.title }}</h2>
         }
@@ -55,6 +63,12 @@
         [style.--field-span-mobile]="fieldSpan(f, 'mobile')"
         [style.--field-span-tablet]="fieldSpan(f, 'tablet')"
         [style.--field-span-desktop]="fieldSpan(f, 'desktop')"
+        [style.--field-row-span-mobile]="fieldRowSpan(f, 'mobile')"
+        [style.--field-row-span-tablet]="fieldRowSpan(f, 'tablet')"
+        [style.--field-row-span-desktop]="fieldRowSpan(f, 'desktop')"
+        [style.--field-order-mobile]="fieldOrder(f, 'mobile')"
+        [style.--field-order-tablet]="fieldOrder(f, 'tablet')"
+        [style.--field-order-desktop]="fieldOrder(f, 'desktop')"
         (focusout)="blur(f)"
       >
         @if (f.locked && f.choice && !f.control.disabled) {

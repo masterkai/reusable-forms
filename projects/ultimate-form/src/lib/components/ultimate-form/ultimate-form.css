@@ -13,8 +13,8 @@ form {
 }
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--form-gap, 16px);
+  grid-template-columns: repeat(var(--section-columns-desktop, 12), minmax(0, 1fr));
+  gap: var(--section-gap, var(--form-gap, 16px));
   min-width: 0;
 }
 .legacy-fields {
@@ -23,6 +23,8 @@ form {
 }
 .field-shell {
   grid-column: span var(--field-span-desktop, 12);
+  grid-row: span var(--field-row-span-desktop, 1);
+  order: var(--field-order-desktop, 0);
   min-width: 0;
   max-width: 100%;
 }
@@ -59,12 +61,51 @@ legend {
   border-radius: 5px;
 }
 @media (max-width: 1024px) {
-  .field-shell {
+  .form-section[data-layout-mode='viewport'] .form-grid {
+    grid-template-columns: repeat(var(--section-columns-tablet, var(--section-columns-desktop, 12)), minmax(0, 1fr));
+  }
+  .form-section[data-layout-mode='viewport'] .field-shell {
     grid-column: span var(--field-span-tablet, var(--field-span-desktop, 12));
+    grid-row: span var(--field-row-span-tablet, var(--field-row-span-desktop, 1));
+    order: var(--field-order-tablet, var(--field-order-desktop, 0));
   }
 }
 @media (max-width: 600px) {
-  .field-shell {
+  .form-section[data-layout-mode='viewport'] .form-grid {
+    grid-template-columns: repeat(var(--section-columns-mobile, 12), minmax(0, 1fr));
+  }
+  .form-section[data-layout-mode='viewport'] .field-shell {
     grid-column: span var(--field-span-mobile, 12);
+    grid-row: span var(--field-row-span-mobile, 1);
+    order: var(--field-order-mobile, 0);
+  }
+}
+
+/* Container mode keeps a section responsive to its own width, not the viewport. */
+.form-section[data-layout-mode='container'] .form-grid {
+  min-width: 0;
+}
+.form-section[data-layout-mode='container'] {
+  container-type: inline-size;
+  container-name: ultimate-form-section;
+}
+@container ultimate-form-section (max-width: 1024px) {
+  .form-section[data-layout-mode='container'] .form-grid {
+    grid-template-columns: repeat(var(--section-columns-tablet, var(--section-columns-desktop, 12)), minmax(0, 1fr));
+  }
+  .form-section[data-layout-mode='container'] .field-shell {
+    grid-column: span var(--field-span-tablet, var(--field-span-desktop, 12));
+    grid-row: span var(--field-row-span-tablet, var(--field-row-span-desktop, 1));
+    order: var(--field-order-tablet, var(--field-order-desktop, 0));
+  }
+}
+@container ultimate-form-section (max-width: 600px) {
+  .form-section[data-layout-mode='container'] .form-grid {
+    grid-template-columns: repeat(var(--section-columns-mobile, 12), minmax(0, 1fr));
+  }
+  .form-section[data-layout-mode='container'] .field-shell {
+    grid-column: span var(--field-span-mobile, 12);
+    grid-row: span var(--field-row-span-mobile, 1);
+    order: var(--field-order-mobile, 0);
   }
 }

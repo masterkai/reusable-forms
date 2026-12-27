@@ -22,7 +22,9 @@ export interface FieldOption {
 }
 
 export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
-export type ResponsiveColSpan = number | Partial<Record<FormBreakpoint, number>>;
+export type LayoutBreakpointMode = 'viewport' | 'container';
+export type ResponsiveNumber = number | Partial<Record<FormBreakpoint, number>>;
+export type ResponsiveColSpan = ResponsiveNumber;
 
 export type ChoiceVariant = 'default' | 'card' | 'chip';
 export type ChoiceColumns = number | Partial<Record<FormBreakpoint, number>>;
@@ -35,6 +37,17 @@ export interface ChoiceLayout {
 
 export interface FieldLayout {
   colSpan?: ResponsiveColSpan;
+  rowSpan?: ResponsiveNumber;
+  order?: ResponsiveNumber;
+}
+
+export interface FormSectionLayout {
+  /** Number of CSS Grid tracks. Existing sections default to 12. */
+  columns?: ResponsiveNumber;
+  gap?: string;
+  breakpoint?: LayoutBreakpointMode;
+  /** Alias for breakpoint: 'container'. */
+  containerQuery?: boolean;
 }
 
 export interface FieldConfig {
@@ -61,6 +74,7 @@ export interface FormSection {
   id: string;
   title?: string;
   description?: string;
+  layout?: FormSectionLayout;
   fields: (FieldConfig | string)[];
 }
 

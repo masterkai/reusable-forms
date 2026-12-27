@@ -31,6 +31,7 @@ import { catchError, forkJoin, from, isObservable, of, pairwise, startWith, Subs
 import { MatButtonModule } from '@angular/material/button';
 import {
   FieldConfig,
+  LayoutBreakpointMode,
   FormValue,
   FormValues,
   InputValues,
@@ -391,9 +392,40 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
 
   protected fieldSpan(field: Field, breakpoint: FormBreakpoint) {
-    const span = field.config.layout?.colSpan;
-    const value = typeof span === 'number' ? span : span?.[breakpoint];
-    return Math.max(1, Math.min(12, value ?? 12));
+    return this.responsiveNumber(field.config.layout?.colSpan, breakpoint, 12, 1, 12);
+  }
+
+  protected fieldRowSpan(field: Field, breakpoint: FormBreakpoint) {
+    return this.responsiveNumber(field.config.layout?.rowSpan, breakpoint, 1, 1, 100);
+  }
+
+  protected fieldOrder(field: Field, breakpoint: FormBreakpoint) {
+    return this.responsiveNumber(field.config.layout?.order, breakpoint, 0, 0, 1000);
+  }
+
+  protected sectionColumns(section: FormSection, breakpoint: FormBreakpoint) {
+    return this.responsiveNumber(section.layout?.columns, breakpoint, 12, 1, 12);
+  }
+
+  protected sectionGap(section: FormSection) {
+    return section.layout?.gap ?? this.gapBetweenFields();
+  }
+
+  protected sectionLayoutMode(section: FormSection): LayoutBreakpointMode {
+    return section.layout?.containerQuery || section.layout?.breakpoint === 'container'
+      ? 'container'
+      : 'viewport';
+  }
+
+  private responsiveNumber(
+    value: number | Partial<Record<FormBreakpoint, number>> | undefined,
+    breakpoint: FormBreakpoint,
+    fallback: number,
+    min: number,
+    max: number,
+  ) {
+    const resolved = typeof value === 'number' ? value : value?.[breakpoint];
+    return Math.max(min, Math.min(max, resolved ?? fallback));
   }
   private collectRules() {
     this.asyncRulesVersion++;
