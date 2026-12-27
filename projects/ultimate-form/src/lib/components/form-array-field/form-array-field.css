@@ -23,6 +23,14 @@
   margin-bottom: 12px;
 }
 
+.array-item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .array-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

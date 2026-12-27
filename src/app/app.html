@@ -31,8 +31,12 @@
           [isDisplayNameVisible]="true"
           [validateOn]="validateOn.Change"
           (validityChange)="arrayDemoValid = $event"
+          (arrayLifecycleChange)="onArrayLifecycle($event)"
         />
       </div>
+      @if (arrayLifecycleMessage) {
+        <p class="array-lifecycle-message" role="status">{{ arrayLifecycleMessage }}</p>
+      }
       <div class="async-status-grid" aria-live="polite">
         <div><span>FormGroup status</span><strong>{{ arrayDemoForm.status }}</strong></div>
         <div><span>pending</span><strong>{{ arrayDemoForm.pending }}</strong></div>

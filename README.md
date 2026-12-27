@@ -358,6 +358,55 @@ arrays: FormArrayConfig[] = [{
 
 提交值會包含 `attendees: FormValues[]`。每個 item 會使用 Angular `FormArray<FormGroup>` 管理，並支援新增、移除、item 欄位驗證與 disabled 狀態。`itemFields` 使用相同的 `FieldConfig`，因此也支援 async validator：
 
+#### FormArray item lifecycle 與錯誤定位
+
+每個 item 都有穩定的內部 `itemId`，因此新增、複製、移除和排序不會依賴 index 追蹤 DOM，也能降低輸入 focus 跳動。內建 item header 提供：
+
+- 新增 item
+- 移除 item（受 `minItems` 保護）
+- 複製 item（受 `maxItems` 保護）
+- 上移／下移排序
+- 移除或排序時立即取消該 item 與陣列層級的 pending async validator
+- `focusFirstInvalid()` 自動定位到第一個錯誤 item 欄位
+
+`UltimateForm` 提供可由宿主呼叫的控制方法：
+
+```ts
+@ViewChild('form') form!: UltimateForm;
+
+this.form.addArrayItem('attendees', { name: '新參加者', email: '' });
+this.form.copyArrayItem('attendees', 0);
+this.form.moveArrayItem('attendees', 2, 0);
+this.form.removeArrayItem('attendees', 1);
+this.form.focusArrayError('attendees');
+```
+
+也可以監聽 lifecycle event：
+
+```html
+<app-ultimate-form
+  #form
+  [arrays]="arrays"
+  (arrayLifecycleChange)="onArrayLifecycle($event)"
+  ...
+/>
+```
+
+事件格式如下：
+
+```ts
+{
+  name: 'attendees',
+  event: {
+    action: 'copy', // add | remove | copy | move
+    itemId: 'uf-array-item-3',
+    index: 1,
+  },
+}
+```
+
+當 async validator 正在等待時移除 item，舊的 Promise／Observable 結果會被忽略，不會覆寫目前陣列的 valid、pending 或 errors 狀態。錯誤仍會保留具體的 `index`、欄位名稱與訊息，呼叫 `focusFirstInvalid()` 時會優先聚焦對應欄位。
+
 ```ts
 const attendeeEmailAvailable: AsyncValidator = {
   errorMessage: '這個 email 已經註冊過了。',

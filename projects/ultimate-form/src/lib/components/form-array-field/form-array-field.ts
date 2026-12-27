@@ -1,4 +1,4 @@
-import { Component, input, output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, inject, input, output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { Field, normalize, validateField } from '../../models/field';
@@ -9,6 +9,7 @@ import {
   FieldErrors,
   FormArrayConfig,
   FormArrayItemErrors,
+  FormArrayItemLifecycleEvent,
   FormValues,
   InputValues,
 } from '../../models/types';
@@ -21,10 +22,13 @@ import { TimeField } from '../time-field/time-field';
 import { catchError, forkJoin, from, isObservable, of, Subscription, take } from 'rxjs';
 
 interface ArrayItem {
+  id: string;
   group: FormGroup;
   fields: Field[];
   subscriptions: Subscription[];
 }
+
+let nextArrayItemId = 0;
 
 @Component({
   selector: 'uf-form-array-field',
@@ -50,6 +54,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   validityChange = output<boolean>();
   pendingChange = output<boolean>();
   errorsChange = output<FormArrayItemErrors[]>();
+  lifecycleChange = output<FormArrayItemLifecycleEvent>();
 
   readonly formArray = new FormArray<FormGroup>([]);
   protected items: ArrayItem[] = [];
@@ -66,6 +71,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   private arrayAsyncPending = false;
   private arrayAsyncSnapshot?: string;
   private arrayAsyncSubscription?: Subscription;
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['config'] || changes['initialItems']) {
@@ -90,16 +96,22 @@ export class FormArrayField implements OnChanges, OnDestroy {
     return !this.disabled() && !this.readonly();
   }
 
-  protected addItem() {
-    if (!this.canEdit || this.atMax) return;
-    this.items.push(this.createItem({}));
-    this.formArray.push(this.items[this.items.length - 1].group);
+  public addItem(values: InputValues = {}): number | null {
+    if (!this.canEdit || this.atMax) return null;
+    this.cancelArrayAsync();
+    const item = this.createItem(values);
+    const index = this.items.length;
+    this.items.push(item);
+    this.formArray.push(item.group);
     this.refresh();
     this.emitValue();
+    this.lifecycleChange.emit({ action: 'add', itemId: item.id, index });
+    return index;
   }
 
-  protected removeItem(index: number) {
-    if (!this.canEdit || this.items.length <= this.minItems) return;
+  public removeItem(index: number): boolean {
+    if (!this.canEdit || this.items.length <= this.minItems || !this.items[index]) return false;
+    this.cancelArrayAsync();
     const item = this.items[index];
     item.subscriptions.forEach((subscription) => subscription.unsubscribe());
     item.fields.forEach((field) => this.cancelAsync(field));
@@ -107,6 +119,61 @@ export class FormArrayField implements OnChanges, OnDestroy {
     this.formArray.removeAt(index);
     this.refresh();
     this.emitValue();
+    this.lifecycleChange.emit({ action: 'remove', itemId: item.id, index });
+    return true;
+  }
+
+  public copyItem(index: number): number | null {
+    if (!this.canEdit || !this.items[index] || this.atMax) return null;
+    const values = Object.fromEntries(
+      this.items[index].fields.map((field) => [field.name, structuredClone(field.control.value)]),
+    ) as InputValues;
+    this.cancelArrayAsync();
+    const item = this.createItem(values);
+    const nextIndex = index + 1;
+    this.items.splice(nextIndex, 0, item);
+    this.formArray.insert(nextIndex, item.group);
+    this.refresh();
+    this.emitValue();
+    this.lifecycleChange.emit({ action: 'copy', itemId: item.id, index: nextIndex });
+    return nextIndex;
+  }
+
+  public moveItem(fromIndex: number, toIndex: number): boolean {
+    if (!this.canEdit || !this.items[fromIndex] || !this.items[toIndex] || fromIndex === toIndex)
+      return false;
+    this.cancelArrayAsync();
+    const [item] = this.items.splice(fromIndex, 1);
+    this.items.splice(toIndex, 0, item);
+    this.formArray.removeAt(fromIndex);
+    this.formArray.insert(toIndex, item.group);
+    this.refresh();
+    this.emitValue();
+    this.lifecycleChange.emit({
+      action: 'move',
+      itemId: item.id,
+      index: toIndex,
+      fromIndex,
+      toIndex,
+    });
+    return true;
+  }
+
+  public focusItemField(index: number, fieldName?: string): boolean {
+    const item = this.items[index];
+    if (!item) return false;
+    const field = (fieldName ? item.fields.find((candidate) => candidate.name === fieldName) :
+      item.fields.find((candidate) => candidate.errors.length)) ?? item.fields.find((candidate) => candidate.editable);
+    return field ? this.focusField(field) : false;
+  }
+
+  public focusFirstInvalid(): boolean {
+    for (const [index, item] of this.items.entries()) {
+      const field = item.fields.find((candidate) => candidate.editable && candidate.errors.length);
+      if (field && this.focusField(field)) return true;
+      if (item.group.invalid && this.focusItemField(index)) return true;
+    }
+    return this.arrayErrors.length > 0 && this.focusItemField(0);
   }
 
   protected get minItems() {
@@ -144,7 +211,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
 
   private createItem(values: InputValues): ArrayItem {
     const group = new FormGroup({});
-    const item: ArrayItem = { group, fields: [], subscriptions: [] };
+    const item: ArrayItem = { id: `uf-array-item-${nextArrayItemId++}`, group, fields: [], subscriptions: [] };
     const names = new Set<string>();
     for (const source of this.config().itemFields) {
       const raw = typeof source === 'string' ? { name: source } : source;
@@ -353,6 +420,16 @@ export class FormArrayField implements OnChanges, OnDestroy {
     return this.items.map((item) =>
       Object.fromEntries(item.fields.map((field) => [field.name, structuredClone(field.control.value)])),
     );
+  }
+
+  private focusField(field: Field) {
+    field.control.markAsTouched({ emitEvent: false });
+    const root = this.host.querySelector('#' + field.id);
+    const target = root?.querySelector<HTMLElement>(
+      'input:enabled,textarea:enabled,mat-select,[tabindex="0"]',
+    );
+    target?.focus();
+    return !!target;
   }
 
   private emitValue() {

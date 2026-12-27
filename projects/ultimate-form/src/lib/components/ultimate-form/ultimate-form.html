@@ -132,6 +132,7 @@
       (validityChange)="arrayValidityChanged(array.name, $event)"
       (pendingChange)="arrayPendingChanged(array.name, $event)"
       (errorsChange)="arrayErrorsChanged(array.name, $event)"
+      (lifecycleChange)="arrayLifecycleChanged(array.name, $event)"
     />
   }
   @if (isButtonVisible()) {

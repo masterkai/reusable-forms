@@ -1,14 +1,38 @@
 <section class="form-array" [attr.aria-label]="config().displayName ?? config().name">
-  @for (item of items; track $index) {
+  @for (item of items; track item.id; let index = $index) {
     <div class="array-item">
       <div class="array-item-header">
-        <strong>{{ itemLabel($index) }}</strong>
+        <strong>{{ itemLabel(index) }}</strong>
+        <div class="array-item-actions">
+          <button
+            mat-button
+            type="button"
+            [disabled]="!canEdit || index === 0"
+            (click)="moveItem(index, index - 1)"
+            [attr.aria-label]="(config().moveUpLabel ?? '上移') + ' ' + itemLabel(index)"
+          >上移</button>
+          <button
+            mat-button
+            type="button"
+            [disabled]="!canEdit || index === items.length - 1"
+            (click)="moveItem(index, index + 1)"
+            [attr.aria-label]="(config().moveDownLabel ?? '下移') + ' ' + itemLabel(index)"
+          >下移</button>
+          <button
+            mat-button
+            type="button"
+            [disabled]="!canEdit || atMax"
+            (click)="copyItem(index)"
+            [attr.aria-label]="(config().copyLabel ?? '複製') + ' ' + itemLabel(index)"
+          >{{ config().copyLabel ?? '複製' }}</button>
+        </div>
         @if (items.length > minItems) {
           <button
             mat-button
             type="button"
             [disabled]="!canEdit"
-            (click)="removeItem($index)"
+            (click)="removeItem(index)"
+            class="array-remove-button"
           >
             {{ config().removeLabel ?? '移除' }}
           </button>
@@ -17,7 +41,7 @@
       <div class="array-grid">
         @for (f of item.fields; track f.id) {
           @if (f.visible) {
-            <div class="array-field">
+            <div class="array-field" [id]="f.id">
               @switch (f.type) {
                 @case ('select') {
                   <uf-select-field [f]="f" />

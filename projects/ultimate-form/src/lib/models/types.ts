@@ -87,7 +87,19 @@ export interface FormArrayConfig {
   maxItems?: number;
   addLabel?: string;
   removeLabel?: string;
+  copyLabel?: string;
+  moveUpLabel?: string;
+  moveDownLabel?: string;
   asyncValidators?: ArrayAsyncValidator[];
+}
+
+export type FormArrayItemAction = 'add' | 'remove' | 'copy' | 'move';
+export interface FormArrayItemLifecycleEvent {
+  action: FormArrayItemAction;
+  itemId: string;
+  index: number;
+  fromIndex?: number;
+  toIndex?: number;
 }
 
 export interface Validator {

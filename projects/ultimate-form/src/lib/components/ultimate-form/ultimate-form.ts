@@ -8,6 +8,8 @@ import {
   ElementRef,
   inject,
   SimpleChanges,
+  ViewChildren,
+  QueryList,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -45,6 +47,7 @@ import {
   FormBreakpoint,
   FormSection,
   FormArrayConfig,
+  FormArrayItemLifecycleEvent,
 } from '../../models/types';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormArrayField } from '../form-array-field/form-array-field';
@@ -138,6 +141,8 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   initialValues = input<InputValues>({});
   validityChange = output<boolean>();
   dirtyChange = output<boolean>();
+  arrayLifecycleChange = output<{ name: string; event: FormArrayItemLifecycleEvent }>();
+  @ViewChildren(FormArrayField) private arrayFieldRefs?: QueryList<FormArrayField>;
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private baseline: InputValues = {};
   private lastInitial?: InputValues;
@@ -301,6 +306,10 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
     if (errors.length) this.arrayErrors[name] = structuredClone(errors);
     else delete this.arrayErrors[name];
     this.refresh();
+  }
+  protected arrayLifecycleChanged(name: string, event: FormArrayItemLifecycleEvent) {
+    this.setDirty(true);
+    this.arrayLifecycleChange.emit({ name, event });
   }
   private reconcile(load: boolean) {
     const old = new Map(this.rows.map((f) => [f.name, f]));
@@ -539,7 +548,32 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   }
   focusFirstInvalid() {
     for (const f of this.rows) if (f.editable && f.errors.length && this.focus(f)) return;
+    for (const array of this.arrayFieldRefs?.toArray() ?? []) if (array.focusFirstInvalid()) return;
     this.host.querySelector<HTMLElement>('.summary')?.focus();
+  }
+
+  public addArrayItem(name: string, values: InputValues = {}) {
+    return this.arrayField(name)?.addItem(values) ?? null;
+  }
+
+  public removeArrayItem(name: string, index: number) {
+    return this.arrayField(name)?.removeItem(index) ?? false;
+  }
+
+  public copyArrayItem(name: string, index: number) {
+    return this.arrayField(name)?.copyItem(index) ?? null;
+  }
+
+  public moveArrayItem(name: string, fromIndex: number, toIndex: number) {
+    return this.arrayField(name)?.moveItem(fromIndex, toIndex) ?? false;
+  }
+
+  public focusArrayError(name: string) {
+    return this.arrayField(name)?.focusFirstInvalid() ?? false;
+  }
+
+  private arrayField(name: string) {
+    return this.arrayFieldRefs?.toArray().find((field) => field.config().name === name);
   }
   private refresh() {
     const values = this.getValues();

@@ -593,7 +593,7 @@ describe('UltimateForm', () => {
     fixture.detectChanges();
     expect(form.getValues()).toEqual({ name: 'Ada', attendees: [{ fullName: 'Grace' }] });
     expect(root.querySelectorAll('.array-item').length).toBe(1);
-    root.querySelector<HTMLButtonElement>('.form-array button:last-child')!.click();
+    root.querySelector<HTMLButtonElement>('.form-array > button')!.click();
     fixture.detectChanges();
     expect(form.getValues()['attendees']).toEqual([
       { fullName: 'Grace' },
@@ -613,7 +613,7 @@ describe('UltimateForm', () => {
       ],
     });
     const add = () => root.querySelector<HTMLButtonElement>('.form-array > button')!;
-    const remove = () => root.querySelector<HTMLButtonElement>('.array-item button');
+    const remove = () => root.querySelector<HTMLButtonElement>('.array-remove-button');
     expect(root.querySelectorAll('.array-item').length).toBe(1);
     expect(remove()).toBeNull();
     expect(add().disabled).toBeFalse();
@@ -632,6 +632,65 @@ describe('UltimateForm', () => {
     expect(array.atMax).toBeTrue();
     expect(add().disabled).toBeTrue();
     expect(remove()?.disabled).toBeFalse();
+  });
+  it('supports FormArray item lifecycle operations with stable item identity', () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          maxItems: 4,
+          initialItems: [{ name: 'Ada' }, { name: 'Grace' }],
+          itemFields: [{ name: 'name' }],
+        },
+      ],
+    });
+    const array = fixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    const lifecycle = jasmine.createSpy('lifecycle');
+    array.lifecycleChange.subscribe(lifecycle);
+    const ids = () => array.items.map((item: { id: string }) => item.id);
+    expect(ids().length).toBe(2);
+    expect(new Set(ids()).size).toBe(2);
+
+    expect(array.copyItem(0)).toBe(1);
+    fixture.detectChanges();
+    expect(form.getValues()['attendees']).toEqual([
+      { name: 'Ada' },
+      { name: 'Ada' },
+      { name: 'Grace' },
+    ]);
+    expect(lifecycle.calls.mostRecent().args[0].action).toBe('copy');
+
+    expect(array.moveItem(2, 0)).toBeTrue();
+    fixture.detectChanges();
+    expect(form.getValues()['attendees']).toEqual([
+      { name: 'Grace' },
+      { name: 'Ada' },
+      { name: 'Ada' },
+    ]);
+    expect(lifecycle.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ action: 'move', fromIndex: 2, toIndex: 0 }),
+    );
+
+    expect(array.removeItem(1)).toBeTrue();
+    fixture.detectChanges();
+    expect(form.getValues()['attendees']).toEqual([{ name: 'Grace' }, { name: 'Ada' }]);
+    expect(lifecycle.calls.mostRecent().args[0].action).toBe('remove');
+  });
+  it('focuses the first invalid FormArray item field', () => {
+    setup([], {
+      arrays: [
+        {
+          name: 'attendees',
+          minItems: 1,
+          itemFields: [{ name: 'name', required: true }],
+        },
+      ],
+    });
+    const array = fixture.debugElement.query(By.css('uf-form-array-field')).componentInstance as any;
+    form.validate();
+    expect(array.focusFirstInvalid()).toBeTrue();
+    expect(document.activeElement).toBe(root.querySelector('.array-item input'));
   });
   it('validates FormArray item fields asynchronously', async () => {
     setup([], {
@@ -696,7 +755,7 @@ describe('UltimateForm', () => {
     });
     expect(form.validate()).toBeFalse();
 
-    root.querySelector<HTMLButtonElement>('.array-item button')!.click();
+    root.querySelector<HTMLButtonElement>('.array-remove-button')!.click();
     fixture.detectChanges();
     expect(root.querySelectorAll('.array-item').length).toBe(0);
     expect(form.validate()).toBeTrue();

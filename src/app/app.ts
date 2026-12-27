@@ -9,6 +9,7 @@ import {
   ArrayAsyncValidator,
   FieldConfig,
   FormArrayConfig,
+  FormArrayItemLifecycleEvent,
   FormSection,
   FormValues,
   MultiFieldValidator,
@@ -249,6 +250,9 @@ export class App {
       asyncValidators: [this.duplicateAttendeeEmailValidator],
       addLabel: '新增參加者',
       removeLabel: '移除參加者',
+      copyLabel: '複製',
+      moveUpLabel: '上移',
+      moveDownLabel: '下移',
       itemFields: [
         { name: 'name', displayName: '姓名', required: true, placeholder: '請輸入姓名' },
         {
@@ -262,6 +266,7 @@ export class App {
       ],
     },
   ];
+  arrayLifecycleMessage = '';
   readonly arrayDemoForm = new FormGroup({
     registration: new FormControl<FormValues>(
       {
@@ -340,6 +345,11 @@ export class App {
       return;
     }
     this.arrayDemoSubmitted = true;
+  }
+
+  onArrayLifecycle(change: { name: string; event: FormArrayItemLifecycleEvent }) {
+    const action = { add: '新增', remove: '移除', copy: '複製', move: '排序' }[change.event.action];
+    this.arrayLifecycleMessage = `${change.name}：${action}第 ${change.event.index + 1} 位參加者`;
   }
 
   saveGeneric(values: FormValues) {

@@ -72,6 +72,33 @@ sections: FormSection[] = [{
 
 UltimateForm 同時實作 `ControlValueAccessor`，可直接搭配 `formControlName`。`arrays` input 使用 `FormArrayConfig[]` 建立可新增/移除的重複 item，每個 item 使用 Angular `FormArray<FormGroup>`，提交值形狀為 `FormValues[]`。
 
+### FormArray item lifecycle 與錯誤 focus
+
+FormArray item 支援新增、移除、複製、上移、下移。每個 item 具有穩定 identity，排序或移除時不會用 `$index` 追蹤 DOM。`UltimateForm` 提供下列控制方法：
+
+```ts
+form.addArrayItem('attendees', { name: 'Ada', email: '' });
+form.copyArrayItem('attendees', 0);
+form.moveArrayItem('attendees', 1, 0);
+form.removeArrayItem('attendees', 1);
+form.focusArrayError('attendees');
+```
+
+`focusFirstInvalid()` 也會檢查 FormArray，依序找到錯誤 item 與欄位並將 focus 移到可編輯控制項。移除、複製或排序時，元件會取消舊的 item／array-level async validation subscription，晚到的結果不會污染新的陣列狀態。
+
+可透過 `arrayLifecycleChange` 監聽操作：
+
+```html
+<app-ultimate-form
+  #form
+  [arrays]="arrays"
+  (arrayLifecycleChange)="onArrayLifecycle($event)"
+  ...
+/>
+```
+
+事件的 `action` 為 `add`、`remove`、`copy` 或 `move`，並包含穩定的 `itemId`、目前 `index`，以及排序時的 `fromIndex`／`toIndex`。
+
 元件也註冊 Angular `NG_VALIDATORS` 與 `NG_ASYNC_VALIDATORS`。使用 `formControlName` 放入外層 `FormGroup` 後，外層會同步 `pending`、`valid`、`invalid` 與 `errors`：
 
 ```ts

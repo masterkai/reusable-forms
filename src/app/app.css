@@ -173,6 +173,12 @@ main {
   gap: 16px;
   margin-top: 20px;
 }
+
+.array-lifecycle-message {
+  margin: 12px 0 0;
+  color: var(--mat-sys-primary, #075abd);
+  font-size: 0.9rem;
+}
 .array-demo-actions span {
   color: #3c207c;
   font-weight: 650;
