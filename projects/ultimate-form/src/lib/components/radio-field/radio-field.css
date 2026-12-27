@@ -56,6 +56,26 @@ mat-radio-group {
   border-radius: 3px;
 }
 
+.headless-choice-list .choice-option {
+  border-color: var(--uf-border, #777);
+  background: var(--uf-surface, #fff);
+  color: var(--uf-text, #1d1b20);
+}
+
+.headless-choice-list .choice-option input {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 3px 0 0;
+  opacity: 1;
+  accent-color: var(--uf-primary, #075abd);
+}
+
+.headless-choice-list .choice-option.is-selected {
+  border-color: var(--uf-primary, #075abd);
+  background: color-mix(in srgb, var(--uf-primary, #075abd) 9%, transparent);
+}
+
 .choice-copy {
   display: grid;
   gap: 3px;

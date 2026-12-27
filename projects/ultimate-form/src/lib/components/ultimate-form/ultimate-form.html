@@ -3,10 +3,22 @@
   tabindex="-1"
   (submit)="send($event)"
   (focusout)="touch()"
+  [class.uf-headless]="renderMode() === 'headless'"
   [style.flexDirection]="flexDirection()"
   [style.width]="containerWidth()"
   [style.gap]="gapBetweenFields()"
   [style.--form-gap]="gapBetweenFields()"
+  [style.--uf-primary]="designTokens().primary ?? null"
+  [style.--uf-surface]="designTokens().surface ?? null"
+  [style.--uf-surface-muted]="designTokens().surfaceMuted ?? null"
+  [style.--uf-text]="designTokens().text ?? null"
+  [style.--uf-text-muted]="designTokens().textMuted ?? null"
+  [style.--uf-border]="designTokens().border ?? null"
+  [style.--uf-error]="designTokens().error ?? null"
+  [style.--uf-radius]="designTokens().radius ?? null"
+  [style.--uf-field-height]="designTokens().fieldHeight ?? null"
+  [style.--uf-field-padding]="designTokens().fieldPadding ?? null"
+  [style.--uf-focus-ring]="designTokens().focusRing ?? null"
 >
   @if (summary.length) {
     <div class="summary error" tabindex="-1" role="alert">
@@ -91,9 +103,9 @@
               <legend>{{ f.label }}{{ f.required ? ' *' : '' }}</legend>
             }
             @if (f.type === 'radio') {
-              <uf-radio-field [f]="f" />
+              <uf-radio-field [f]="f" [renderMode]="renderMode()" />
             } @else {
-              <uf-checkbox-field [f]="f" />
+              <uf-checkbox-field [f]="f" [renderMode]="renderMode()" />
             }
             <div [id]="f.id + '-note'">
               <small>{{ c.hint }}</small>
@@ -105,16 +117,16 @@
         } @else {
           @switch (f.type) {
             @default {
-              <uf-text-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+              <uf-text-field [f]="f" [showLabel]="isDisplayNameVisible()" [renderMode]="renderMode()" />
             }
             @case ('select') {
-              <uf-select-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+              <uf-select-field [f]="f" [showLabel]="isDisplayNameVisible()" [renderMode]="renderMode()" />
             }
             @case ('date') {
-              <uf-date-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+              <uf-date-field [f]="f" [showLabel]="isDisplayNameVisible()" [renderMode]="renderMode()" />
             }
             @case ('time') {
-              <uf-time-field [f]="f" [showLabel]="isDisplayNameVisible()" />
+              <uf-time-field [f]="f" [showLabel]="isDisplayNameVisible()" [renderMode]="renderMode()" />
             }
           }
         }
@@ -128,6 +140,7 @@
       [config]="array"
       [initialItems]="arrayValue(array)"
       [disabled]="blocked"
+      [renderMode]="renderMode()"
       (valueChange)="arrayChanged(array.name, $event)"
       (validityChange)="arrayValidityChanged(array.name, $event)"
       (pendingChange)="arrayPendingChanged(array.name, $event)"

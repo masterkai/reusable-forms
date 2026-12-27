@@ -23,6 +23,7 @@ export interface FieldOption {
 
 export type FormBreakpoint = 'mobile' | 'tablet' | 'desktop';
 export type LayoutBreakpointMode = 'viewport' | 'container';
+export type UltimateFormRenderMode = 'styled' | 'headless';
 export type ResponsiveNumber = number | Partial<Record<FormBreakpoint, number>>;
 export type ResponsiveColSpan = ResponsiveNumber;
 
@@ -76,6 +77,20 @@ export interface FormSection {
   description?: string;
   layout?: FormSectionLayout;
   fields: (FieldConfig | string)[];
+}
+
+export interface UltimateFormDesignTokens {
+  primary?: string;
+  surface?: string;
+  surfaceMuted?: string;
+  text?: string;
+  textMuted?: string;
+  border?: string;
+  error?: string;
+  radius?: string;
+  fieldHeight?: string;
+  fieldPadding?: string;
+  focusRing?: string;
 }
 
 export interface FormArrayConfig {

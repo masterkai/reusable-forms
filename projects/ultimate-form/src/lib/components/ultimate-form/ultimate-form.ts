@@ -48,6 +48,8 @@ import {
   FormSection,
   FormArrayConfig,
   FormArrayItemLifecycleEvent,
+  UltimateFormDesignTokens,
+  UltimateFormRenderMode,
 } from '../../models/types';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormArrayField } from '../form-array-field/form-array-field';
@@ -121,6 +123,8 @@ export class UltimateForm implements OnChanges, OnDestroy, ControlValueAccessor 
   flexDirection = input<'row' | 'column'>('column');
   containerWidth = input('100%');
   gapBetweenFields = input('16px');
+  renderMode = input<UltimateFormRenderMode>('styled');
+  designTokens = input<UltimateFormDesignTokens>({});
   globalValidators = input<Validator[]>();
   globalAsyncValidators = input<AsyncValidator[]>();
   multiFieldValidators = input<MultiFieldValidator[]>();

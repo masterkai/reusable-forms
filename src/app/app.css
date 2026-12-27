@@ -179,6 +179,16 @@ main {
   color: var(--mat-sys-primary, #075abd);
   font-size: 0.9rem;
 }
+
+.headless-demo-card {
+  max-width: 760px;
+}
+
+.headless-demo-note {
+  margin: 16px 0 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
 .array-demo-actions span {
   color: #3c207c;
   font-weight: 650;

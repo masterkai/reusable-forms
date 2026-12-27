@@ -1,3 +1,29 @@
+@if (renderMode === 'headless') {
+  <label class="headless-field">
+    @if (showLabel) {
+      <span class="headless-field-label">{{ f.label }}{{ f.required ? ' *' : '' }}</span>
+    }
+    <select
+      [formControl]="f.control"
+      [attr.aria-label]="f.label"
+      [attr.aria-invalid]="f.errors.length ? 'true' : null"
+      [required]="f.required"
+    >
+      @if (f.config.placeholder) {
+        <option value="" disabled>{{ f.config.placeholder }}</option>
+      }
+      @for (o of f.options; track o.value) {
+        <option [value]="o.value" [disabled]="!!o.disabled">{{ o.label }}</option>
+      }
+    </select>
+    @if (f.config.hint) {
+      <small class="headless-field-hint">{{ f.config.hint }}</small>
+    }
+    @for (msg of f.errors; track msg) {
+      <small class="headless-field-error">{{ msg }}</small>
+    }
+  </label>
+} @else {
 <mat-form-field appearance="outline" subscriptSizing="dynamic">
   @if (showLabel) {
     <mat-label>{{ f.label }}</mat-label>
@@ -20,3 +46,4 @@
     <mat-error>{{ msg }}</mat-error>
   }
 </mat-form-field>
+}

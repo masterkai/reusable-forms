@@ -152,6 +152,43 @@ sections: FormSection[] = [
 
 使用 `breakpoint: 'container'` 時，元件會在 section 的 Grid 上設定 `container-type: inline-size`，並以 CSS `@container` 根據 section 實際寬度套用 mobile／tablet／desktop 的欄位、跨列與順序。這適合同一表單被放進側欄、dialog 或可調整寬度的卡片中，而不必依賴整個 viewport。
 
+### Headless mode 與 design tokens
+
+預設 `renderMode` 為 `styled`，會使用套件內建的 Material 3 field shell。需要由產品或宿主 CSS 完全控制外觀時，可切換成 `headless`：
+
+```html
+<app-ultimate-form
+  [fields]="fields"
+  renderMode="headless"
+  [designTokens]="tokens"
+  [isButtonVisible]="true"
+  [isDisplayNameVisible]="true"
+  [validateOn]="validateOn.Change"
+/>
+```
+
+Headless mode 會輸出原生 `input`、`textarea`、`select`、`radio` 與 `checkbox`，但仍保留 Reactive Forms binding、CVA、驗證、ARIA、disabled／readonly 與 focus 行為。它不會輸出 Material `mat-form-field`，適合搭配 Tailwind、Bootstrap 或產品自訂 CSS；目前套件的 Angular Material peer dependency 仍保留，以維持 styled mode 的相容性。
+
+`designTokens` 會轉成 `--uf-*` CSS custom properties，styled 與 headless mode 都能讀取：
+
+```ts
+const tokens = {
+  primary: '#7c3aed',
+  surface: '#ffffff',
+  surfaceMuted: '#f5f3ff',
+  text: '#1f2937',
+  textMuted: '#6b7280',
+  border: '#c4b5fd',
+  error: '#dc2626',
+  radius: '14px',
+  fieldHeight: '46px',
+  fieldPadding: '10px 12px',
+  focusRing: '3px solid #a78bfa',
+};
+```
+
+可用 token：`primary`、`surface`、`surfaceMuted`、`text`、`textMuted`、`border`、`error`、`radius`、`fieldHeight`、`fieldPadding`、`focusRing`。未指定的 token 會回退到 Material theme 或套件預設值。
+
 ### 為什麼使用 UltimateForm
 
 Angular Reactive Forms 提供完整的表單控制基礎；UltimateForm 則在其上封裝常見業務表單的 schema-driven UI。它適合快速建立一致、響應式、具驗證能力的 CRUD、報名與設定表單。

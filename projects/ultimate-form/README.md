@@ -70,6 +70,39 @@ sections: FormSection[] = [{
 
 `breakpoint: 'viewport'` 使用 viewport media query；`breakpoint: 'container'` 使用 CSS Container Query，讓欄位依 section 實際寬度響應。`containerQuery: true` 是 container 模式的別名。`columns` 預設為 12，`colSpan` 會限制在 1–12；`rowSpan` 預設為 1，`order` 預設為 0。未指定 breakpoint 值時會回退到 desktop 或預設值。
 
+### Headless mode 與 design tokens
+
+`renderMode` 預設為 `styled`。設定為 `headless` 後，欄位會輸出原生 `input`、`textarea`、`select`、radio 和 checkbox，不輸出 Material field shell；Reactive Forms、CVA、validators、ARIA、disabled／readonly 與 focus 行為仍由 UltimateForm 管理。
+
+```html
+<app-ultimate-form
+  [fields]="fields"
+  renderMode="headless"
+  [designTokens]="tokens"
+  [isButtonVisible]="true"
+  [isDisplayNameVisible]="true"
+  [validateOn]="validateOn.Change"
+/>
+```
+
+使用 `designTokens` 可將產品視覺轉成 CSS custom properties：
+
+```ts
+const tokens = {
+  primary: '#7c3aed',
+  surface: '#ffffff',
+  text: '#1f2937',
+  border: '#c4b5fd',
+  error: '#dc2626',
+  radius: '14px',
+  fieldHeight: '46px',
+  fieldPadding: '10px 12px',
+  focusRing: '3px solid #a78bfa',
+};
+```
+
+支援的 token 包含 `primary`、`surface`、`surfaceMuted`、`text`、`textMuted`、`border`、`error`、`radius`、`fieldHeight`、`fieldPadding` 和 `focusRing`。styled 與 headless mode 共用這些 token，未指定時回退到 Material theme 或預設值。
+
 UltimateForm 同時實作 `ControlValueAccessor`，可直接搭配 `formControlName`。`arrays` input 使用 `FormArrayConfig[]` 建立可新增/移除的重複 item，每個 item 使用 Angular `FormArray<FormGroup>`，提交值形狀為 `FormValues[]`。
 
 ### FormArray item lifecycle 與錯誤 focus

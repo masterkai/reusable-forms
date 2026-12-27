@@ -12,6 +12,7 @@ import {
   FormArrayItemLifecycleEvent,
   FormValues,
   InputValues,
+  UltimateFormRenderMode,
 } from '../../models/types';
 import { TextField } from '../text-field/text-field';
 import { SelectField } from '../select-field/select-field';
@@ -50,6 +51,7 @@ export class FormArrayField implements OnChanges, OnDestroy {
   initialItems = input<InputValues[]>([]);
   disabled = input(false);
   readonly = input(false);
+  renderMode = input<UltimateFormRenderMode>('styled');
   valueChange = output<FormValues[]>();
   validityChange = output<boolean>();
   pendingChange = output<boolean>();

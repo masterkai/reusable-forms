@@ -525,6 +525,37 @@ describe('UltimateForm', () => {
     expect(shells[1].style.getPropertyValue('--field-order-desktop')).toBe('2');
     expect(form.getValues()).toEqual({ name: '', email: '' });
   });
+  it('renders headless native controls and applies design tokens', () => {
+    setup(
+      [
+        { name: 'name', required: true },
+        { name: 'country', type: 'select', options: ['Taiwan', 'Japan'] },
+        { name: 'topics', type: 'checkbox', options: ['Design', 'Code'] },
+      ],
+      {
+        renderMode: 'headless',
+        designTokens: {
+          primary: '#7c3aed',
+          border: '#c4b5fd',
+          radius: '14px',
+        },
+      },
+    );
+    const formElement = root.querySelector<HTMLFormElement>('form')!;
+    expect(formElement.classList).toContain('uf-headless');
+    expect(root.querySelector('mat-form-field')).toBeNull();
+    expect(root.querySelectorAll('.headless-field').length).toBe(2);
+    expect(root.querySelector('input[aria-label="name"]')).not.toBeNull();
+    expect(root.querySelector('select[aria-label="country"]')).not.toBeNull();
+    expect(root.querySelector('.headless-choice-list input[type="checkbox"]')).not.toBeNull();
+    expect(formElement.style.getPropertyValue('--uf-primary')).toBe('#7c3aed');
+    expect(formElement.style.getPropertyValue('--uf-radius')).toBe('14px');
+
+    const checkbox = root.querySelector<HTMLInputElement>('.headless-choice-list input[type="checkbox"]')!;
+    checkbox.click();
+    fixture.detectChanges();
+    expect(form.getValues()['topics']).toEqual(['Design']);
+  });
   it('keeps focus on the edited field in sections mode', () => {
     setup([], {
       sections: [

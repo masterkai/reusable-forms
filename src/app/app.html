@@ -2,14 +2,15 @@
   <strong>形外製作所 <small>OUTFORM STUDIO</small></strong>
   <nav>
     <span>2027 春季課程</span>
-    <button mat-button [attr.aria-pressed]="!activity && !workshop && !arrayDemo && !asyncDemo" (click)="showGeneric()">獨立表單</button>
+    <button mat-button [attr.aria-pressed]="!activity && !workshop && !arrayDemo && !asyncDemo && !headlessDemo" (click)="showGeneric()">獨立表單</button>
     <button mat-button [attr.aria-pressed]="workshop" (click)="showWorkshop()">設計工作坊</button>
     <button mat-button [attr.aria-pressed]="arrayDemo" (click)="showArrayDemo()">FormArray Demo</button>
     <button mat-button [attr.aria-pressed]="asyncDemo" (click)="showAsyncDemo()">Async Validator</button>
+    <button mat-button [attr.aria-pressed]="headlessDemo" (click)="showHeadless()">Headless Demo</button>
     <button mat-button [attr.aria-pressed]="activity" (click)="showActivity()">活動編輯</button>
   </nav>
 </header>
-<main [class.workshop-main]="workshop || arrayDemo || asyncDemo">
+<main [class.workshop-main]="workshop || arrayDemo || asyncDemo || headlessDemo">
   @if (activity) {
     <h1>活動編輯</h1>
     @defer (on immediate) {
@@ -82,6 +83,25 @@
       </div>
       <p class="async-errors-title">profile.errors</p>
       <pre class="async-demo-errors">{{ asyncDemoForm.controls.profile.errors | json }}</pre>
+    </div>
+  } @else if (headlessDemo) {
+    <div class="workshop-hero">
+      <span class="eyebrow">ULTIMATEFORM / HEADLESS</span>
+      <h1>Headless Form</h1>
+      <p>表單狀態、驗證與 accessibility 由 UltimateForm 管理，視覺由 design tokens 與宿主 CSS 控制。</p>
+    </div>
+    <div class="array-demo-card headless-demo-card">
+      <app-ultimate-form
+        [fields]="headlessDemoFields"
+        [renderMode]="'headless'"
+        [designTokens]="headlessDemoTokens"
+        [isButtonVisible]="true"
+        [isDisplayNameVisible]="true"
+        [submitLabel]="'儲存設定'"
+        [validateOn]="validateOn.Change"
+        (submit)="saveGeneric($event)"
+      />
+      <p class="headless-demo-note">此模式輸出原生控制項，可直接套用 Tailwind、Bootstrap 或產品自訂 CSS。</p>
     </div>
   } @else if (workshop) {
     <div class="workshop-hero">

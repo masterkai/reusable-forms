@@ -5,6 +5,19 @@ small {
   min-width: 0;
   max-width: 100%;
 }
+:host {
+  --uf-primary: var(--mat-sys-primary, #075abd);
+  --uf-surface: var(--mat-sys-surface, #fff);
+  --uf-surface-muted: var(--mat-sys-surface-container, #f6f7fb);
+  --uf-text: var(--mat-sys-on-surface, #1d1b20);
+  --uf-text-muted: var(--mat-sys-on-surface-variant, #666);
+  --uf-border: var(--mat-sys-outline, #777);
+  --uf-error: var(--mat-sys-error, #ba1a1a);
+  --uf-radius: 8px;
+  --uf-field-height: 48px;
+  --uf-field-padding: 12px;
+  --uf-focus-ring: 2px solid var(--uf-primary);
+}
 form {
   display: flex;
   flex-direction: column;
@@ -53,12 +66,20 @@ legend {
   font-weight: 600;
 }
 .error {
-  color: var(--mat-sys-error, #ba1a1a);
+  color: var(--uf-error);
 }
 .field-shell:focus-within {
   outline: 2px solid var(--mat-sys-primary, #075abd);
   outline-offset: 3px;
   border-radius: 5px;
+}
+
+.uf-headless {
+  color: var(--uf-text);
+}
+
+.uf-headless .field-shell {
+  outline-color: var(--uf-primary);
 }
 @media (max-width: 1024px) {
   .form-section[data-layout-mode='viewport'] .form-grid {

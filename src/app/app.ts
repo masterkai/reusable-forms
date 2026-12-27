@@ -299,6 +299,38 @@ export class App {
   workshop = false;
   arrayDemo = false;
   asyncDemo = false;
+  headlessDemo = false;
+  readonly headlessDemoFields: FieldConfig[] = [
+    { name: 'name', displayName: '姓名', required: true, placeholder: '原生 input 控制項' },
+    {
+      name: 'country',
+      displayName: '國家',
+      type: 'select',
+      options: ['台灣', '日本', '新加坡'],
+      placeholder: '請選擇國家',
+    },
+    {
+      name: 'topics',
+      displayName: '關注主題',
+      type: 'checkbox',
+      choiceLayout: { variant: 'chip', columns: 3 },
+      options: ['Layout', 'Validation', 'Accessibility'],
+    },
+    { name: 'note', displayName: '備註', type: 'textarea', rows: 4, placeholder: '由宿主 CSS 控制外觀' },
+  ];
+  readonly headlessDemoTokens = {
+    primary: '#7c3aed',
+    surface: '#ffffff',
+    surfaceMuted: '#f5f3ff',
+    text: '#1f2937',
+    textMuted: '#6b7280',
+    border: '#c4b5fd',
+    error: '#dc2626',
+    radius: '14px',
+    fieldHeight: '46px',
+    fieldPadding: '10px 12px',
+    focusRing: '3px solid #a78bfa',
+  };
 
   protected submitted = false;
 
@@ -307,6 +339,7 @@ export class App {
     this.workshop = false;
     this.arrayDemo = false;
     this.asyncDemo = false;
+    this.headlessDemo = false;
   }
 
   showWorkshop() {
@@ -314,6 +347,7 @@ export class App {
     this.workshop = true;
     this.arrayDemo = false;
     this.asyncDemo = false;
+    this.headlessDemo = false;
   }
 
   showArrayDemo() {
@@ -321,6 +355,7 @@ export class App {
     this.workshop = false;
     this.arrayDemo = true;
     this.asyncDemo = false;
+    this.headlessDemo = false;
     this.arrayDemoSubmitted = false;
   }
 
@@ -329,6 +364,15 @@ export class App {
     this.workshop = false;
     this.arrayDemo = false;
     this.asyncDemo = true;
+    this.headlessDemo = false;
+  }
+
+  showHeadless() {
+    this.activity = false;
+    this.workshop = false;
+    this.arrayDemo = false;
+    this.asyncDemo = false;
+    this.headlessDemo = true;
   }
 
   showActivity() {
@@ -336,6 +380,7 @@ export class App {
     this.workshop = false;
     this.arrayDemo = false;
     this.asyncDemo = false;
+    this.headlessDemo = false;
     this.submitted = false;
   }
 

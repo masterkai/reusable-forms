@@ -44,22 +44,22 @@
             <div class="array-field" [id]="f.id">
               @switch (f.type) {
                 @case ('select') {
-                  <uf-select-field [f]="f" />
+                  <uf-select-field [f]="f" [renderMode]="renderMode()" />
                 }
                 @case ('radio') {
-                  <uf-radio-field [f]="f" />
+                  <uf-radio-field [f]="f" [renderMode]="renderMode()" />
                 }
                 @case ('checkbox') {
-                  <uf-checkbox-field [f]="f" />
+                  <uf-checkbox-field [f]="f" [renderMode]="renderMode()" />
                 }
                 @case ('date') {
-                  <uf-date-field [f]="f" />
+                  <uf-date-field [f]="f" [renderMode]="renderMode()" />
                 }
                 @case ('time') {
-                  <uf-time-field [f]="f" />
+                  <uf-time-field [f]="f" [renderMode]="renderMode()" />
                 }
                 @default {
-                  <uf-text-field [f]="f" />
+                  <uf-text-field [f]="f" [renderMode]="renderMode()" />
                 }
               }
               @for (msg of f.errors; track msg) {

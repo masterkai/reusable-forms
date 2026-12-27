@@ -4,3 +4,50 @@ mat-form-field {
   min-width: 0;
   max-width: 100%;
 }
+
+.headless-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--uf-text, #1d1b20);
+}
+
+.headless-field-label {
+  font-weight: 600;
+}
+
+.headless-field input,
+.headless-field textarea,
+.headless-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--uf-field-height, 48px);
+  padding: var(--uf-field-padding, 12px);
+  border: 1px solid var(--uf-border, #777);
+  border-radius: var(--uf-radius, 8px);
+  background: var(--uf-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.headless-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.headless-field input:focus-visible,
+.headless-field textarea:focus-visible,
+.headless-field select:focus-visible {
+  outline: var(--uf-focus-ring, 2px solid var(--uf-primary, #075abd));
+  outline-offset: 2px;
+}
+
+.headless-field-hint {
+  color: var(--uf-text-muted, #666);
+  font-size: 0.875rem;
+}
+
+.headless-field-error {
+  color: var(--uf-error, #ba1a1a);
+  font-size: 0.875rem;
+}
